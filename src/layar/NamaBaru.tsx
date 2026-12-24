@@ -2,17 +2,21 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { KolomIsian } from "@/bagian/KolomIsian";
 import { Layar, useKembali } from "@/bagian/Layar";
+import { buatId } from "@/data/simpanan";
 import { useToko } from "@/data/Toko";
 import { namaSama, rupiah } from "@/logika/format";
 import { Tombol } from "@/ui/components/Tombol";
-import { BelumAdaBelanja, TeksCatatHutang, useTotalBelanja } from "./Bayar";
+import { BelumAdaBelanja, PesanPenuh, TeksCatatHutang, usePembeliDibawa, useTotalBelanja } from "./Bayar";
 
 export function NamaBaru() {
   const { aksi, pelanggan, keranjang } = useToko();
   const pindah = useNavigate();
   const kembali = useKembali("/bayar/hutang");
   const jumlah = useTotalBelanja();
-  const [nama, setNama] = useState("");
+  const dibawa = usePembeliDibawa();
+  // Nama baru yang sudah ditulis di Cash atau QRIS tidak perlu diketik lagi.
+  const [nama, setNama] = useState(dibawa && !pelanggan.some((p) => p.id === dibawa.id) ? dibawa.nama : "");
+  const [idBaru] = useState(buatId);
   const [wa, setWa] = useState("");
   const tersimpan = useRef(false);
 
@@ -22,11 +26,11 @@ export function NamaBaru() {
   const kembar = !tersimpan.current && pelanggan.some((p) => namaSama(p.nama, rapi));
 
   const catat = () => {
-    // Orangnya hanya ditambahkan kalau hutangnya pasti ikut tersimpan.
     if (tersimpan.current || !rapi || kembar || !keranjang.length) return;
     tersimpan.current = true;
-    const id = aksi.jual({ cara: "hutang", pelangganId: aksi.tambahPelanggan(rapi, wa.trim()) });
+    const id = aksi.jual({ cara: "hutang", pelanggan: { id: idBaru, nama: rapi, wa: wa.trim() } });
     if (id) void pindah(`/selesai/${id}`, { replace: true });
+    else tersimpan.current = false;
   };
 
   return (
@@ -35,9 +39,12 @@ export function NamaBaru() {
       onKembali={kembali}
       classIsi="gap-4"
       bawah={
-        <Tombol tipe="hutang" disabled={!rapi || kembar} onClick={catat}>
-          <TeksCatatHutang nama={rapi} />
-        </Tombol>
+        <>
+          <PesanPenuh />
+          <Tombol tipe="hutang" disabled={!rapi || kembar} onClick={catat}>
+            <TeksCatatHutang nama={rapi} />
+          </Tombol>
+        </>
       }
     >
       <KolomIsian

@@ -20,8 +20,13 @@ export function catatanHutang(data: Data, pelangganId: string): CatatanHutang[] 
   return [...ambil, ...bayar].sort((a, b) => b.waktu.localeCompare(a.waktu));
 }
 
+/** Minus = kelebihan bayar, mis. dua HP mencatat pembayaran yang sama tanpa internet. */
+export function saldoHutang(data: Data, pelangganId: string): number {
+  return catatanHutang(data, pelangganId).reduce((n, c) => n + c.jumlah, 0);
+}
+
 export function sisaHutang(data: Data, pelangganId: string): number {
-  return Math.max(0, catatanHutang(data, pelangganId).reduce((n, c) => n + c.jumlah, 0));
+  return Math.max(0, saldoHutang(data, pelangganId));
 }
 
 export interface Penghutang extends Pelanggan {

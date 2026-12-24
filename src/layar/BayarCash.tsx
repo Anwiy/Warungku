@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { KotakSuara, TombolBacakan } from "@/bagian/KotakSuara";
 import { LembarKetik } from "@/bagian/LembarKetik";
+import { LembarPembeli, TombolPembeli } from "@/bagian/PilihPembeli";
 import { useBacakan } from "@/bagian/useBacakan";
 import { useToko } from "@/data/Toko";
 import { bacaRupiah, rupiah } from "@/logika/format";
@@ -10,7 +11,7 @@ import { kalimatKembalian, kalimatTotal } from "@/logika/terbilang";
 import { Pilihan } from "@/ui/components/Pilihan";
 import { Tombol } from "@/ui/components/Tombol";
 import { twClassNames } from "@/ui/utils";
-import { KerangkaBayar, useTotalBelanja } from "./Bayar";
+import { KerangkaBayar, usePembeliDibawa, useTotalBelanja } from "./Bayar";
 
 export function BayarCash() {
   const { aksi } = useToko();
@@ -18,6 +19,8 @@ export function BayarCash() {
   const jumlah = useTotalBelanja();
   const [uang, setUang] = useState<number | null>(null);
   const [mengetik, setMengetik] = useState(false);
+  const [pembeli, setPembeli] = useState(usePembeliDibawa());
+  const [memilih, setMemilih] = useState(false);
 
   const saran = saranUang(jumlah);
   const diketik = uang !== null && uang !== jumlah && !saran.includes(uang);
@@ -27,7 +30,7 @@ export function BayarCash() {
 
   const selesai = () => {
     if (uang === null) return;
-    const id = aksi.jual({ cara: "cash", uang });
+    const id = aksi.jual({ cara: "cash", uang, pelanggan: pembeli });
     if (id) void pindah(`/selesai/${id}`, { replace: true });
   };
 
@@ -35,6 +38,7 @@ export function BayarCash() {
     <KerangkaBayar
       cara="cash"
       jumlah={jumlah}
+      pembeli={pembeli}
       kanan={<TombolBacakan suara={suara} />}
       suara={<KotakSuara suara={suara} />}
       bawah={
@@ -77,6 +81,8 @@ export function BayarCash() {
             }}
             onTutup={() => setMengetik(false)}
           />
+        ) : memilih ? (
+          <LembarPembeli pembeli={pembeli} onPilih={setPembeli} onTutup={() => setMemilih(false)} />
         ) : null
       }
     >
@@ -93,6 +99,7 @@ export function BayarCash() {
           onClick={() => setMengetik(true)}
         />
       </div>
+      <TombolPembeli pembeli={pembeli} onBuka={() => setMemilih(true)} />
     </KerangkaBayar>
   );
 }

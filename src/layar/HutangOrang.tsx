@@ -4,7 +4,7 @@ import { Layar, useKembali } from "@/bagian/Layar";
 import { LembarBawah } from "@/bagian/LembarBawah";
 import { useToko } from "@/data/Toko";
 import { rupiah, tanggalPanjang } from "@/logika/format";
-import { catatanHutang, sisaHutang } from "@/logika/hutang";
+import { catatanHutang, saldoHutang } from "@/logika/hutang";
 import type { CaraTerima } from "@/logika/tipe";
 import { CaraBayar } from "@/ui/components/CaraBayar";
 import { Tombol } from "@/ui/components/Tombol";
@@ -20,7 +20,9 @@ export function HutangOrang() {
 
   const orang = toko.pelanggan.find((p) => p.id === id);
   if (!orang) return <Navigate to="/hutang" replace />;
-  const sisa = sisaHutang(toko, id);
+  const saldo = saldoHutang(toko, id);
+  const sisa = Math.max(0, saldo);
+  const lebih = saldo < 0;
 
   return (
     <Layar
@@ -67,9 +69,14 @@ export function HutangOrang() {
         ) : null
       }
     >
-      <div role="status" className="flex w-full flex-none flex-col items-start rounded-besar bg-hutang-muda px-[18px] py-3.5">
-        <span className="text-isi-tebal font-isi-tebal text-teks">Sisa hutang</span>
-        <span className="text-angka-besar font-angka-besar text-hutang">{rupiah(sisa)}</span>
+      <div
+        role="status"
+        className={`flex w-full flex-none flex-col items-start rounded-besar px-[18px] py-3.5 ${lebih ? "bg-utama-muda" : "bg-hutang-muda"}`}
+      >
+        <span className="text-isi-tebal font-isi-tebal text-teks">{lebih ? "Kelebihan bayar" : "Sisa hutang"}</span>
+        <span className={`text-angka-besar font-angka-besar ${lebih ? "text-utama" : "text-hutang"}`}>
+          {rupiah(Math.abs(saldo))}
+        </span>
       </div>
       <h2 className="text-isi-tebal font-isi-tebal text-teks">Catatan</h2>
       {catatanHutang(toko, id).map((c) => (

@@ -22,10 +22,11 @@ export function Selesai() {
 
   if (!p || p.dibatalkan) return <Navigate to="/" replace />;
 
+  const nama = pelanggan.find((x) => x.id === p.pelangganId)?.nama;
   const cara =
-    p.cara === "cash" ? "dibayar cash"
-    : p.cara === "qris" ? "dibayar QRIS"
-    : `hutang ${pelanggan.find((x) => x.id === p.pelangganId)?.nama ?? ""}`;
+    p.cara === "hutang"
+      ? `hutang ${nama ?? ""}`
+      : `dibayar ${p.cara === "cash" ? "cash" : "QRIS"}${nama ? `, ${nama}` : ""}`;
 
   return (
     <Layar

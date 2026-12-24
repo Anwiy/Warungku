@@ -1,86 +1,36 @@
-import { createContext, use, useMemo, useRef, useState, type ReactNode } from "react";
-import * as K from "@/logika/keranjang";
-import { batalkan, jual, type Pembayaran } from "@/logika/pembayaran";
-import { sisaHutang } from "@/logika/hutang";
-import type { Barang, CaraTerima, Data, PerubahanHarga, Satuan } from "@/logika/tipe";
+import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Data } from "@/logika/tipe";
+import { buatAntrean, type Kiriman } from "@/server/antrean";
+import type { Api, Sesi } from "@/server/api";
+import { dataKosong, gabung } from "@/server/gabung";
+import { buatSinkron, type StatusSinkron } from "@/server/sinkron";
+import { buatAksi, type Aksi } from "./aksi";
 import { dataContoh } from "./contoh";
-import { buatId, muat, simpan } from "./simpanan";
+import { muat, muatServer, simpan, simpanServer, type SimpananServer } from "./simpanan";
 
-/** Semua perubahan data lewat sini. `lihat` selalu memberi data terbaru, jadi tombol yang ditekan dua kali aman. */
-function buatAksi(lihat: () => Data, ganti: (data: Data) => void) {
-  const waktu = () => new Date().toISOString();
-  const ubah = (sebagian: Partial<Data>) => ganti({ ...lihat(), ...sebagian });
-  const ubahBarang = (id: string, isi: Partial<Barang>, riwayat: PerubahanHarga[] = []) =>
-    ubah({
-      barang: lihat().barang.map((b) => (b.id === id ? { ...b, ...isi } : b)),
-      riwayatHarga: [...lihat().riwayatHarga, ...riwayat],
-    });
-
-  const simpanBarang = (id: string, satuan: Satuan[], stok: number | null) => {
-    const lama = lihat().barang.find((b) => b.id === id);
-    if (!lama) return;
-    const riwayat = satuan.flatMap((s) => {
-      const hargaLama = lama.satuan.find((x) => x.id === s.id)?.harga ?? null;
-      return hargaLama === s.harga
-        ? []
-        : [{ barangId: id, satuanId: s.id, lama: hargaLama, baru: s.harga, waktu: waktu(), oleh: "Pemilik" }];
-    });
-    ubahBarang(id, { satuan, stok, hargaDiubah: riwayat.length ? waktu() : lama.hargaDiubah }, riwayat);
-  };
-
-  return {
-    tambahKeranjang: (barang: Barang, jumlah: number, satuan: string, banyak = 1) =>
-      ubah({ keranjang: K.tambah(lihat().keranjang, barang, jumlah, satuan, banyak) }),
-    ubahBanyak: (id: string, banyak: number) => ubah({ keranjang: K.ubahBanyak(lihat().keranjang, id, banyak) }),
-    hapusBaris: (id: string) => ubah({ keranjang: K.hapus(lihat().keranjang, id) }),
-    pakaiHargaBaru: () => ubah({ keranjang: K.pakaiHargaBaru(lihat().keranjang, lihat().barang) }),
-
-    /** Nomor penjualan, atau null kalau tidak ada yang disimpan. */
-    jual: (bayar: Pembayaran): string | null => {
-      const id = buatId();
-      const baru = jual(lihat(), bayar, id, waktu());
-      if (!baru) return null;
-      ganti(baru);
-      return id;
-    },
-    batalkanPenjualan: (id: string) => ganti(batalkan(lihat(), id, waktu())),
-
-    tambahPelanggan: (nama: string, wa: string): string => {
-      const id = buatId();
-      ubah({ pelanggan: [...lihat().pelanggan, { id, nama, wa }] });
-      return id;
-    },
-    bayarHutang: (pelangganId: string, jumlah: number, cara: CaraTerima) => {
-      if (jumlah <= 0 || jumlah > sisaHutang(lihat(), pelangganId)) return;
-      ubah({ bayaran: [...lihat().bayaran, { id: buatId(), pelangganId, waktu: waktu(), jumlah, cara }] });
-    },
-
-    tambahBarang: (nama: string, satuan: string, harga: number): string => {
-      const id = buatId();
-      const s: Satuan = { id: buatId(), jumlah: 1, nama: satuan, harga };
-      const barang: Barang = {
-        id, nama, satuan: [s], satuanUtama: s.id, stok: null, stokMinimum: 5, hargaDiubah: waktu(), dihapus: false,
-      };
-      ubah({
-        barang: [barang, ...lihat().barang],
-        riwayatHarga: [...lihat().riwayatHarga, { barangId: id, satuanId: s.id, lama: null, baru: harga, waktu: waktu(), oleh: "Pemilik" }],
-      });
-      return id;
-    },
-    simpanBarang,
-    ubahHarga: (id: string, satuanId: string, harga: number) => {
-      const b = lihat().barang.find((x) => x.id === id);
-      if (b) simpanBarang(id, b.satuan.map((s) => (s.id === satuanId ? { ...s, harga } : s)), b.stok);
-    },
-    hapusBarang: (id: string) => ubahBarang(id, { dihapus: true }),
-    pulihkanBarang: (id: string) => ubahBarang(id, { dihapus: false }),
-  };
+export interface StatusServer {
+  sesi: Sesi;
+  api: Api;
+  daring: boolean;
+  /** Kapan harga terakhir diambil. null = belum pernah, daftar harganya masih kosong. */
+  diperbarui: string | null;
+  menunggu: Kiriman[];
+  ditolak: Kiriman[];
+  /** Catatan terakhir tidak bisa disimpan karena memori HP penuh. */
+  penuh: boolean;
 }
 
-type Toko = Data & { aksi: ReturnType<typeof buatAksi> };
+/** `server` null = memakai data contoh. */
+type Toko = Data & { aksi: Aksi; server: StatusServer | null };
 const Konteks = createContext<Toko | null>(null);
 
-function muatAwal(): Data {
+export function useToko(): Toko {
+  const toko = use(Konteks);
+  if (!toko) throw new Error("useToko dipakai di luar PenyediaToko");
+  return toko;
+}
+
+function muatContoh(): Data {
   const ada = muat(localStorage);
   if (ada) return ada;
   const baru = dataContoh(new Date().toISOString());
@@ -88,8 +38,9 @@ function muatAwal(): Data {
   return baru;
 }
 
+/** Tanpa server: data contoh, semuanya hanya di HP ini. */
 export function PenyediaToko({ children }: { children: ReactNode }) {
-  const [data, setData] = useState(muatAwal);
+  const [data, setData] = useState(muatContoh);
   const terbaru = useRef(data);
   const aksi = useMemo(
     () =>
@@ -100,15 +51,109 @@ export function PenyediaToko({ children }: { children: ReactNode }) {
           simpan(localStorage, baru);
           setData(baru);
         },
+        { antre: () => true, api: null, segarkan: () => {} },
       ),
     [],
   );
-  const toko = useMemo(() => ({ ...data, aksi }), [data, aksi]);
+  const toko = useMemo(() => ({ ...data, aksi, server: null }), [data, aksi]);
   return <Konteks value={toko}>{children}</Konteks>;
 }
 
-export function useToko(): Toko {
-  const toko = use(Konteks);
-  if (!toko) throw new Error("useToko dipakai di luar PenyediaToko");
-  return toko;
+const COBA_LAGI = 20_000;
+
+interface PenyediaTokoServerProps {
+  sesi: Sesi;
+  api: Api;
+  /** HP ini dicabut, atau masuknya sudah tidak berlaku. */
+  onKeluar: (pesan: string) => void;
+  children: ReactNode;
+}
+
+/** Data warung asli: salinannya di HP, perubahan dikirim ke server. Pasang dengan key = id warung. */
+export function PenyediaTokoServer({ sesi, api, onKeluar, children }: PenyediaTokoServerProps) {
+  const warungId = sesi.warung.id;
+  const [isi, setIsi] = useState<SimpananServer>(
+    () => muatServer(localStorage, warungId) ?? { data: dataKosong(), sejak: null, diperbarui: null },
+  );
+  const terbaru = useRef(isi);
+  const [status, setStatus] = useState<StatusSinkron>({ daring: true, menunggu: [], ditolak: [] });
+  const [penuh, setPenuh] = useState(false);
+  const keluar = useRef(onKeluar);
+  keluar.current = onKeluar;
+  const segarkan = useRef(() => {});
+
+  const antrean = useMemo(() => buatAntrean(localStorage, warungId), [warungId]);
+  const { aksi, ganti } = useMemo(() => {
+    const ganti = (baru: SimpananServer) => {
+      terbaru.current = baru;
+      simpanServer(localStorage, warungId, baru);
+      setIsi(baru);
+    };
+    const aksi = buatAksi(
+      () => terbaru.current.data,
+      (data) => ganti({ ...terbaru.current, data }),
+      {
+        antre: (k) => {
+          try {
+            antrean.tambah(k);
+            setPenuh(false);
+          } catch (salah) {
+            console.error("Antrean tidak bisa disimpan", salah);
+            setPenuh(true);
+            return false;
+          }
+          segarkan.current();
+          return true;
+        },
+        api,
+        segarkan: () => segarkan.current(),
+      },
+    );
+    return { aksi, ganti };
+  }, [api, antrean, warungId]);
+
+  useEffect(() => {
+    const sinkron = buatSinkron({
+      api,
+      antrean,
+      sejak: () => terbaru.current.sejak,
+      saatData: (baru) =>
+        ganti({
+          data: gabung(terbaru.current.data, baru, Date.now()),
+          sejak: baru.sampai,
+          diperbarui: new Date().toISOString(),
+        }),
+      saatStatus: setStatus,
+      saatKeluar: (pesan) => keluar.current(pesan),
+    });
+    const jalan = () => {
+      sinkron.kabari();
+      void sinkron.jalankan();
+    };
+    const terlihat = () => document.visibilityState === "visible" && jalan();
+    segarkan.current = jalan;
+    jalan();
+
+    const berhentiDengar = api.dengarkan(warungId, jalan);
+    // Cadangan kalau sinyal perubahan tidak sampai, dan untuk mencoba lagi sesudah luring.
+    const berkala = setInterval(terlihat, COBA_LAGI);
+    window.addEventListener("online", jalan);
+    window.addEventListener("offline", sinkron.putus);
+    document.addEventListener("visibilitychange", terlihat);
+    return () => {
+      sinkron.tutup();
+      segarkan.current = () => {};
+      berhentiDengar();
+      clearInterval(berkala);
+      window.removeEventListener("online", jalan);
+      window.removeEventListener("offline", sinkron.putus);
+      document.removeEventListener("visibilitychange", terlihat);
+    };
+  }, [api, antrean, ganti, warungId]);
+
+  const toko = useMemo(
+    () => ({ ...isi.data, aksi, server: { sesi, api, ...status, diperbarui: isi.diperbarui, penuh } }),
+    [isi, aksi, sesi, api, status, penuh],
+  );
+  return <Konteks value={toko}>{children}</Konteks>;
 }

@@ -10,6 +10,7 @@ import { satuanUtama, total } from "@/logika/keranjang";
 import { kaliDibeli } from "@/logika/laporan";
 import type { Barang } from "@/logika/tipe";
 import { BarisJual } from "@/ui/components/BarisJual";
+import { Tombol } from "@/ui/components/Tombol";
 import { TombolKecil } from "@/ui/components/TombolKecil";
 
 const BANYAK_TERSERING = 4;
@@ -21,6 +22,7 @@ export function Jual() {
 
   const ada = toko.barang.filter((b) => !b.dihapus);
   const mencari = dicari.trim() !== "";
+  const belumDiambil = toko.server !== null && toko.server.diperbarui === null && !toko.barang.length;
   const kali = kaliDibeli(toko);
   const daftar = mencari
     ? ada.filter((b) => cocokCari(b.nama, dicari))
@@ -64,7 +66,7 @@ export function Jual() {
       }
     >
       <KolomCari petunjuk="Cari nama barang" nilai={dicari} onUbah={setDicari} />
-      {mencari ? null : (
+      {mencari || !ada.length ? null : (
         <h2 className="text-isi-tebal font-isi-tebal text-teks">Paling sering dibeli</h2>
       )}
       {daftar.map((b) => {
@@ -80,12 +82,15 @@ export function Jual() {
           />
         );
       })}
-      {daftar.length ? null : (
+      {daftar.length || (belumDiambil && !toko.server?.daring) ? null : (
         <p role="status" className="text-isi font-isi text-teks-kedua">
-          {mencari
-            ? `Tidak ada barang bernama “${dicari.trim()}”.`
-            : "Belum ada barang. Tambahkan dulu di menu Harga."}
+          {belumDiambil ? "Mengambil daftar harga…"
+          : mencari ? `Tidak ada barang bernama “${dicari.trim()}”.`
+          : "Belum ada barang."}
         </p>
+      )}
+      {ada.length || belumDiambil ? null : (
+        <Tombol onClick={() => void pindah("/harga/baru")}>Tambah barang baru</Tombol>
       )}
     </Layar>
   );

@@ -14,10 +14,12 @@ import { TombolKecil } from "@/ui/components/TombolKecil";
 
 /** 07: daftar harga lengkap. */
 export function Harga() {
-  const { barang } = useToko();
+  const { barang, server } = useToko();
   const pindah = useNavigate();
   const [dicari, setDicari] = useState("");
+  const mencari = dicari.trim() !== "";
   const daftar = barang.filter((b) => !b.dihapus && cocokCari(b.nama, dicari));
+  const belumDiambil = server !== null && server.diperbarui === null && !barang.length;
 
   return (
     <Layar
@@ -53,11 +55,16 @@ export function Harga() {
           />
         );
       })}
-      {daftar.length ? null : (
+      {daftar.length || (belumDiambil && !server.daring) ? null : (
         <p role="status" className="text-isi font-isi text-teks-kedua">
-          {dicari.trim() ? `Tidak ada barang bernama “${dicari.trim()}”.` : "Belum ada barang di daftar harga."}
+          {belumDiambil ? "Mengambil daftar harga…"
+          : mencari ? `Tidak ada barang bernama “${dicari.trim()}”.`
+          : "Belum ada barang."}
         </p>
       )}
+      {server && !mencari ? (
+        <Tombol tipe="kedua" onClick={() => void pindah("/hp")}>HP yang terhubung</Tombol>
+      ) : null}
     </Layar>
   );
 }

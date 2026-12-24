@@ -118,6 +118,15 @@ export function kunciBulan(iso: string): string {
   return kunciHari(iso).slice(0, 7);
 }
 
+/** "5 menit lalu" */
+export function waktuLalu(iso: string, sekarang: number): string {
+  const menit = Math.floor((sekarang - Date.parse(iso)) / 60_000);
+  if (menit < 1) return "baru saja";
+  if (menit < 60) return `${menit} menit lalu`;
+  if (menit < 24 * 60) return `${Math.floor(menit / 60)} jam lalu`;
+  return `${Math.floor(menit / (24 * 60))} hari lalu`;
+}
+
 const PECAHAN: Record<string, number> = {
   "¼": 0.25, "½": 0.5, "¾": 0.75,
   "1/4": 0.25, "1/2": 0.5, "3/4": 0.75,

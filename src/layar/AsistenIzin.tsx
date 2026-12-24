@@ -4,6 +4,7 @@ import { KotakSuara, TombolBacakan } from "@/bagian/KotakSuara";
 import { Layar, useKembali } from "@/bagian/Layar";
 import { LembarKetik } from "@/bagian/LembarKetik";
 import { useBacakan } from "@/bagian/useBacakan";
+import { buatId } from "@/data/simpanan";
 import { useToko } from "@/data/Toko";
 import { kalimatIzin, type Usulan } from "@/logika/asisten";
 import { bacaRupiah, labelSatuan, namaSama, perSatuan, rupiah } from "@/logika/format";
@@ -59,25 +60,34 @@ function Izin({ kalimat, usulan: awal }: StatusIzin) {
   const { atas, bawah, terlihat } = useTerlihatUtuh(usulan);
 
   const barang = usulan.jenis === "tambah" ? undefined : daftar.find((b) => b.id === usulan.barangId);
+  const [gagal, setGagal] = useState<string | null>(null);
+  const [idBaru] = useState(() => ({ id: buatId(), satuanId: buatId() }));
   // Sesudah Ya ditekan datanya memang sudah sama, jangan sempat tampil sebagai masalah.
   const salah = sudahDitekan.current ? null : halangan(usulan, daftar);
   const suara = useBacakan(kalimatIzin(usulan, barang));
 
-  const setuju = () => {
+  const setuju = async () => {
     if (sudahDitekan.current || salah || !terlihat) return;
     sudahDitekan.current = true;
+    setGagal(null);
     let hasil: StatusSudah;
+    let galat: string | null;
     if (usulan.jenis === "tambah") {
-      const barangId = aksi.tambahBarang(usulan.nama, usulan.satuan, usulan.harga);
-      hasil = { usulan, barangId };
+      galat = await aksi.tambahBarang({ ...idBaru, nama: usulan.nama, satuan: usulan.satuan, harga: usulan.harga });
+      hasil = { usulan, barangId: idBaru.id };
     } else if (usulan.jenis === "ubah") {
       // Harga lama diambil sekarang, supaya Urungkan kembali ke harga yang benar.
       const lama = barang!.satuan.find((s) => s.id === usulan.satuanId)!.harga;
-      aksi.ubahHarga(usulan.barangId, usulan.satuanId, usulan.baru);
+      galat = await aksi.ubahHarga(usulan.barangId, usulan.satuanId, usulan.baru);
       hasil = { usulan: { ...usulan, lama }, barangId: usulan.barangId };
     } else {
-      aksi.hapusBarang(usulan.barangId);
+      galat = await aksi.hapusBarang(usulan.barangId);
       hasil = { usulan, barangId: usulan.barangId };
+    }
+    if (galat) {
+      sudahDitekan.current = false;
+      setGagal(galat);
+      return;
     }
     void pindah("/asisten/sudah", { replace: true, state: hasil });
   };
@@ -100,10 +110,11 @@ function Izin({ kalimat, usulan: awal }: StatusIzin) {
               Geser ke bawah untuk melihat semuanya.
             </p>
           ) : null}
+          {gagal ? <p role="alert" className="w-full text-center text-isi font-isi text-habis">{gagal}</p> : null}
           <Tombol
             tipe={usulan.jenis === "hapus" ? "bahaya" : "utama"}
             disabled={!terlihat || salah !== null}
-            onClick={setuju}
+            onClick={() => void setuju()}
           >
             {YA[usulan.jenis]}
           </Tombol>

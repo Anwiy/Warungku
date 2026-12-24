@@ -1,5 +1,6 @@
 import type { Data } from "@/logika/tipe";
 
+/** Data contoh. Data warung asli punya kunci sendiri, lihat simpanServer. */
 const KUNCI = "warung-data";
 
 type Gudang = Pick<Storage, "getItem" | "setItem">;
@@ -26,6 +27,37 @@ export function simpan(gudang: Gudang, data: Data): boolean {
     console.error("Data tidak bisa disimpan di HP", salah);
     return false;
   }
+}
+
+export interface SimpananServer {
+  data: Data;
+  /** Untuk meminta hanya yang berubah sejak pengambilan terakhir. */
+  sejak: string | null;
+  /** Kapan harga terakhir diperbarui, menurut jam HP. */
+  diperbarui: string | null;
+}
+
+const kunciServer = (warungId: string) => `warung-server-${warungId}`;
+
+export function muatServer(gudang: Gudang, warungId: string): SimpananServer | null {
+  try {
+    const isi = JSON.parse(gudang.getItem(kunciServer(warungId)) ?? "null") as SimpananServer | null;
+    return isi?.data?.versi === 1 ? isi : null;
+  } catch {
+    return null; // Diambil lagi dari server; yang belum terkirim ada di antrean.
+  }
+}
+
+export function simpanServer(gudang: Gudang, warungId: string, isi: SimpananServer) {
+  try {
+    gudang.setItem(kunciServer(warungId), JSON.stringify(isi));
+  } catch (salah) {
+    console.error("Salinan data tidak bisa disimpan di HP", salah);
+  }
+}
+
+export function lupakanServer(gudang: Pick<Storage, "removeItem">, warungId: string) {
+  gudang.removeItem(kunciServer(warungId));
 }
 
 /** Seperti crypto.randomUUID, tapi juga jalan lewat http di Wi-Fi rumah. */

@@ -2,7 +2,7 @@ import { kunciBulan, kunciHari } from "@/logika/format";
 import { total } from "@/logika/keranjang";
 import type { Barang, BarisBelanja, Data, Penjualan, Satuan } from "@/logika/tipe";
 
-/** Data contoh yang sama dengan gambar rancangan. Diganti data asli di milestone 2. */
+/** Data contoh yang sama dengan gambar rancangan. Dipakai kalau server belum diatur, dan untuk tes. */
 export function dataContoh(sekarang: string): Data {
   const hariIni = kunciHari(sekarang);
   const pada = (tanggal: string, jam: string) => new Date(`${tanggal}T${jam}:00+07:00`).toISOString();

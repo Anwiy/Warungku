@@ -8,7 +8,7 @@ import { useToko } from "@/data/Toko";
 import { flags } from "@/flags";
 import { angka, bacaJumlah, bacaRupiah, bacaSatuan, labelSatuan, rupiah, tanggalPendek } from "@/logika/format";
 import { satuanUtama } from "@/logika/keranjang";
-import type { Barang } from "@/logika/tipe";
+import type { Barang, Satuan } from "@/logika/tipe";
 import { Tombol } from "@/ui/components/Tombol";
 import { TombolJumlah } from "@/ui/components/TombolJumlah";
 
@@ -23,9 +23,20 @@ export function UbahHarga() {
 type Terbuka = { jenis: "harga"; satuanId: string } | { jenis: "satuan" } | { jenis: "stok" };
 
 function Isi({ barang }: { barang: Barang }) {
-  const { aksi } = useToko();
+  const { aksi, server } = useToko();
   const kembali = useKembali("/harga");
-  const [satuan, setSatuan] = useState(barang.satuan);
+  /**
+   * Hanya yang diganti di layar ini. Kalau HP lain mengubah satuan lain sementara itu,
+   * harga barunya tampil dan tidak tertimpa saat disimpan.
+   */
+  const [hargaBaru, setHargaBaru] = useState<Record<string, number>>({});
+  const [satuanBaru, setSatuanBaru] = useState<Satuan[]>([]);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [gagal, setGagal] = useState<string | null>(null);
+  const satuan = [...barang.satuan, ...satuanBaru.filter((s) => !barang.satuan.some((x) => x.id === s.id))].map(
+    (s) => ({ ...s, harga: hargaBaru[s.id] ?? s.harga }),
+  );
+  const luring = server !== null && !server.daring;
   /** undefined = stok tidak disentuh, jadi yang tersimpan dibiarkan. */
   const [stokBaru, setStokBaru] = useState<number | null>();
   const [terbuka, setTerbuka] = useState<Terbuka | null>(null);
@@ -34,6 +45,16 @@ function Isi({ barang }: { barang: Barang }) {
   const stokTampil = stok === null ? null : Math.max(0, stok);
   const satuanStok = satuanUtama(barang).nama;
   const tutup = () => setTerbuka(null);
+
+  const simpan = async () => {
+    setMenyimpan(true);
+    setGagal(null);
+    const salah = await aksi.simpanBarang(barang.id, satuan, stok);
+    if (!salah) return kembali();
+    setGagal(salah);
+    setMenyimpan(false);
+  };
+  const pesan = luring ? "Harga hanya bisa diubah saat ada internet." : gagal;
 
   function lembar() {
     if (!terbuka) return null;
@@ -48,7 +69,7 @@ function Isi({ barang }: { barang: Barang }) {
           periksa={([harga = ""]) => (bacaRupiah(harga) ? null : "Harganya harus lebih dari Rp0.")}
           onSimpan={([harga = ""]) => {
             const baru = bacaRupiah(harga);
-            if (baru) setSatuan(satuan.map((x) => (x.id === s.id ? { ...x, harga: baru } : x)));
+            if (baru) setHargaBaru({ ...hargaBaru, [s.id]: baru });
             tutup();
           }}
           onTutup={tutup}
@@ -75,7 +96,7 @@ function Isi({ barang }: { barang: Barang }) {
           onSimpan={([teks = "", harga = ""]) => {
             const s = bacaSatuan(teks);
             const n = bacaRupiah(harga);
-            if (s && n) setSatuan([...satuan, { id: buatId(), ...s, harga: n }]);
+            if (s && n) setSatuanBaru([...satuanBaru, { id: buatId(), ...s, harga: n }]);
             tutup();
           }}
           onTutup={tutup}
@@ -108,14 +129,10 @@ function Isi({ barang }: { barang: Barang }) {
       judul={barang.nama}
       onKembali={kembali}
       bawah={
-        <Tombol
-          onClick={() => {
-            aksi.simpanBarang(barang.id, satuan, stok);
-            kembali();
-          }}
-        >
-          Simpan
-        </Tombol>
+        <>
+          {pesan ? <p role="alert" className="text-isi font-isi text-habis">{pesan}</p> : null}
+          <Tombol disabled={menyimpan || luring} onClick={() => void simpan()}>Simpan</Tombol>
+        </>
       }
       lembar={lembar()}
     >

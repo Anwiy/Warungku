@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { TombolKembali } from "@/ui/components/TombolKembali";
 import { twClassNames } from "@/ui/utils";
+import { PitaStatus } from "./PitaStatus";
 
 /** Kembali ke layar sebelumnya; kalau aplikasi baru dibuka di sini, ke `cadangan`. */
 export function useKembali(cadangan: string) {
@@ -45,6 +46,7 @@ export function Layar({ judul, onKembali, kanan, children, classIsi, suara, bawa
             {kanan}
           </header>
         ) : null}
+        <PitaStatus lengkap={!!judul && !onKembali} />
         <main
           className={twClassNames(
             "flex min-h-0 w-full grow basis-0 flex-col items-start gap-3 overflow-y-auto px-5 pb-4",

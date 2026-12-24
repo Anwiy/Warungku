@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Layar, useKembali } from "@/bagian/Layar";
 import { useToko } from "@/data/Toko";
 import { rupiah } from "@/logika/format";
 import { total } from "@/logika/keranjang";
 import { NAMA_CARA } from "@/logika/pembayaran";
-import type { CaraJual } from "@/logika/tipe";
+import type { CaraJual, Pelanggan } from "@/logika/tipe";
 import { CaraBayar } from "@/ui/components/CaraBayar";
 
 const CARA: { jenis: CaraJual; ke: string }[] = [
@@ -20,6 +20,25 @@ export function useTotalBelanja(): number {
   return useState(() => total(keranjang))[0];
 }
 
+/** Ikut dibawa saat berganti cara bayar, supaya nama yang sudah dipilih tidak hilang. */
+export interface StatusBayar {
+  pembeli: Pelanggan | null;
+}
+
+export function usePembeliDibawa(): Pelanggan | null {
+  return (useLocation().state as StatusBayar | null)?.pembeli ?? null;
+}
+
+/** Penjualan terakhir gagal disimpan karena memori HP penuh. */
+export function PesanPenuh() {
+  const { server } = useToko();
+  return server?.penuh ? (
+    <p role="alert" className="w-full text-isi font-isi text-habis">
+      Belum tersimpan, memori HP penuh. Hapus beberapa foto atau aplikasi, lalu coba lagi.
+    </p>
+  ) : null;
+}
+
 /** Nama panjang dipotong supaya tombolnya tetap muat. */
 export function TeksCatatHutang({ nama }: { nama: string }) {
   return <span className="block max-w-[min(310px,calc(100vw-80px))] truncate">{`Catat hutang ${nama}`.trim()}</span>;
@@ -28,6 +47,7 @@ export function TeksCatatHutang({ nama }: { nama: string }) {
 interface KerangkaBayarProps {
   cara: CaraJual;
   jumlah: number;
+  pembeli: Pelanggan | null;
   children: ReactNode;
   bawah: ReactNode;
   kanan?: ReactNode;
@@ -36,7 +56,7 @@ interface KerangkaBayarProps {
 }
 
 /** Bagian yang sama di layar 04, 05, dan 13. */
-export function KerangkaBayar({ cara, jumlah, children, bawah, kanan, suara, lembar }: KerangkaBayarProps) {
+export function KerangkaBayar({ cara, jumlah, pembeli, children, bawah, kanan, suara, lembar }: KerangkaBayarProps) {
   const pindah = useNavigate();
   const kembali = useKembali("/keranjang");
   if (!jumlah) return <BelumAdaBelanja judul="Bayar" onKembali={kembali} />;
@@ -47,7 +67,12 @@ export function KerangkaBayar({ cara, jumlah, children, bawah, kanan, suara, lem
       kanan={kanan}
       classIsi="gap-3.5 pendek:gap-2.5"
       suara={suara}
-      bawah={bawah}
+      bawah={
+        <>
+          <PesanPenuh />
+          {bawah}
+        </>
+      }
       lembar={lembar}
     >
       <div className="flex w-full flex-none items-center gap-3">
@@ -62,7 +87,7 @@ export function KerangkaBayar({ cara, jumlah, children, bawah, kanan, suara, lem
             label={NAMA_CARA[c.jenis]}
             jenis={c.jenis}
             keadaan={c.jenis !== cara ? "biasa" : cara === "hutang" ? "dipilih-hutang" : "dipilih"}
-            onClick={() => c.jenis !== cara && void pindah(c.ke, { replace: true })}
+            onClick={() => c.jenis !== cara && void pindah(c.ke, { replace: true, state: { pembeli } satisfies StatusBayar })}
           />
         ))}
       </div>

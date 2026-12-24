@@ -1,6 +1,6 @@
 import { total } from "./keranjang";
 import { geserStok } from "./stok";
-import type { CaraJual, Data, Penjualan } from "./tipe";
+import type { CaraJual, Data, Pelanggan, Penjualan } from "./tipe";
 
 /** Uang yang mungkin diberikan pembeli selain uang pas, paling banyak dua. */
 export function saranUang(jumlah: number): number[] {
@@ -15,17 +15,19 @@ export function saranUang(jumlah: number): number[] {
 /** Minus berarti uangnya kurang. */
 export const hitungKembalian = (jumlah: number, uang: number) => uang - jumlah;
 
+/** Nama pembeli wajib untuk hutang, boleh kosong untuk cash dan QRIS. Orang baru ikut disimpan. */
 export type Pembayaran =
-  | { cara: "cash"; uang: number }
-  | { cara: "qris" }
-  | { cara: "hutang"; pelangganId: string };
+  | { cara: "cash"; uang: number; pelanggan?: Pelanggan | null }
+  | { cara: "qris"; pelanggan?: Pelanggan | null }
+  | { cara: "hutang"; pelanggan: Pelanggan };
 
 /** Menyimpan isi keranjang sebagai penjualan. null = belum boleh disimpan. */
 export function jual(data: Data, bayar: Pembayaran, id: string, waktu: string): Data | null {
   const jumlah = total(data.keranjang);
   if (!data.keranjang.length) return null;
   if (bayar.cara === "cash" && bayar.uang < jumlah) return null;
-  if (bayar.cara === "hutang" && !data.pelanggan.some((p) => p.id === bayar.pelangganId)) return null;
+  const pelanggan = bayar.pelanggan ?? null;
+  if (bayar.cara === "hutang" && !pelanggan) return null;
 
   const penjualan: Penjualan = {
     id,
@@ -37,12 +39,16 @@ export function jual(data: Data, bayar: Pembayaran, id: string, waktu: string): 
     cara: bayar.cara,
     uang: bayar.cara === "cash" ? bayar.uang : null,
     kembalian: bayar.cara === "cash" ? hitungKembalian(jumlah, bayar.uang) : 0,
-    pelangganId: bayar.cara === "hutang" ? bayar.pelangganId : null,
+    pelangganId: pelanggan?.id ?? null,
     dibatalkan: null,
   };
   return {
     ...data,
     penjualan: [...data.penjualan, penjualan],
+    pelanggan:
+      pelanggan && !data.pelanggan.some((p) => p.id === pelanggan.id)
+        ? [...data.pelanggan, pelanggan]
+        : data.pelanggan,
     barang: geserStok(data.barang, penjualan.baris, -1),
     keranjang: [],
   };

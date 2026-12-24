@@ -131,7 +131,7 @@ React, TypeScript, Vite, Tailwind v4, React Router, `vite-plugin-pwa`. Supabase 
 - Each unit of a product has its own price. Changing the 1 kg price does not change the ½ kg price.
 - A sale stores the product name, unit and price as they were at that moment.
 - Every price change records who, when, old and new price. Deleting a product hides it, and past sales stay.
-- Every table belongs to a warung. Supabase Row Level Security keeps other warungs out. The owner can change prices; helpers can see prices and record sales.
+- Every table belongs to a warung. Supabase Row Level Security keeps other warungs out. Helpers can do everything the owner can, except add or remove phones.
 - Prices can only be changed online. Search, cart and sales work offline. Offline sales are sent later, each with an ID made on the phone, so none is saved twice.
 
 ## Milestones

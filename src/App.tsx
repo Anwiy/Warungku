@@ -10,10 +10,12 @@ import { BayarHutang } from "./layar/BayarHutang";
 import { BayarQris } from "./layar/BayarQris";
 import { BayarSebagian } from "./layar/BayarSebagian";
 import { Harga } from "./layar/Harga";
+import { HpTersambung } from "./layar/HpTersambung";
 import { Hutang } from "./layar/Hutang";
 import { HutangOrang } from "./layar/HutangOrang";
 import { Jual } from "./layar/Jual";
 import { Keranjang } from "./layar/Keranjang";
+import { KodeHp } from "./layar/KodeHp";
 import { Laporan } from "./layar/Laporan";
 import { NamaBaru } from "./layar/NamaBaru";
 import { PilihJumlah } from "./layar/PilihJumlah";
@@ -34,6 +36,8 @@ export function App() {
       <Route path="/harga" element={<Harga />} />
       <Route path="/harga/baru" element={<BarangBaru />} />
       <Route path="/harga/:id" element={<UbahHarga />} />
+      <Route path="/hp" element={<HpTersambung />} />
+      <Route path="/hp/kode" element={<KodeHp />} />
       <Route path="/hutang" element={<Hutang />} />
       <Route path="/hutang/:id" element={<HutangOrang />} />
       <Route path="/hutang/:id/bayar" element={<BayarSebagian />} />

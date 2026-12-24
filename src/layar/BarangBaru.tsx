@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KolomIsian } from "@/bagian/KolomIsian";
 import { Layar, useKembali } from "@/bagian/Layar";
 import { LembarKetik } from "@/bagian/LembarKetik";
+import { buatId } from "@/data/simpanan";
 import { useToko } from "@/data/Toko";
 import { bacaRupiah, bacaSatuan, hurufBesarAwal, namaSama } from "@/logika/format";
 import { Pilihan } from "@/ui/components/Pilihan";
@@ -11,33 +12,45 @@ const SATUAN = ["bungkus", "kg", "liter"];
 
 /** 16: nama, satuan, dan harga barang baru. */
 export function BarangBaru() {
-  const { barang, aksi } = useToko();
+  const { barang, aksi, server } = useToko();
   const kembali = useKembali("/harga");
   const [nama, setNama] = useState("");
   const [satuan, setSatuan] = useState("bungkus");
   const [harga, setHarga] = useState("");
   const [ketikSatuan, setKetikSatuan] = useState(false);
-  const [tersimpan, setTersimpan] = useState(false);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [gagal, setGagal] = useState<string | null>(null);
+  const [nomor] = useState(() => ({ id: buatId(), satuanId: buatId() }));
 
   const namaRapi = nama.trim().replace(/\s+/g, " ");
   const nilai = bacaRupiah(harga);
-  const kembar = tersimpan ? undefined : barang.find((b) => !b.dihapus && namaSama(b.nama, namaRapi));
+  const kembar = barang.find((b) => b.id !== nomor.id && !b.dihapus && namaSama(b.nama, namaRapi));
   const satuanLain = !SATUAN.includes(satuan);
-  const siap = !!namaRapi && !!nilai && !kembar && !tersimpan;
+  const luring = server !== null && !server.daring;
+  const siap = !!namaRapi && !!nilai && !kembar && !menyimpan && !luring;
 
-  const simpan = () => {
+  const simpan = async () => {
     if (!siap) return;
-    setTersimpan(true);
-    aksi.tambahBarang(hurufBesarAwal(namaRapi), satuan, nilai);
-    kembali();
+    setMenyimpan(true);
+    setGagal(null);
+    const salah = await aksi.tambahBarang({ ...nomor, nama: hurufBesarAwal(namaRapi), satuan, harga: nilai });
+    if (!salah) return kembali();
+    setGagal(salah);
+    setMenyimpan(false);
   };
+  const pesan = luring ? "Harga hanya bisa diubah saat ada internet." : gagal;
 
   return (
     <Layar
       judul="Barang baru"
       onKembali={kembali}
       classIsi="gap-3.5"
-      bawah={<Tombol disabled={!siap} onClick={simpan}>Simpan barang</Tombol>}
+      bawah={
+        <>
+          {pesan ? <p role="alert" className="text-isi font-isi text-habis">{pesan}</p> : null}
+          <Tombol disabled={!siap} onClick={() => void simpan()}>Simpan barang</Tombol>
+        </>
+      }
       lembar={
         ketikSatuan ? (
           <LembarKetik

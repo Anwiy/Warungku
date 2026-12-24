@@ -43,3 +43,7 @@ test("pencarian dari awal kata", () => {
   expect(F.cocokCari("Telur ayam", "TEL")).toBe(true);
   expect(F.cocokCari("Telur ayam", "lur")).toBe(false);
 });
+test("berapa lama yang lalu", () => {
+  const lalu = (menit: number) => F.waktuLalu("2026-12-24T08:00:00Z", Date.parse("2026-12-24T08:00:00Z") + menit * 60_000);
+  expect([0, 5, 125, 60 * 50].map(lalu)).toEqual(["baru saja", "5 menit lalu", "2 jam lalu", "2 hari lalu"]);
+});
