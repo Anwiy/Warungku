@@ -1,0 +1,57 @@
+/* Design tokens exported from Subframe (Tailwind v4). Copy into the app's main CSS after @import "tailwindcss". */
+@theme {
+  /* Colors */
+  --color-latar: rgb(241 245 242);
+  --color-kartu: rgb(255 255 255);
+  --color-teks: rgb(20 33 27);
+  --color-teks-kedua: rgb(70 85 77);
+  --color-garis: rgb(188 201 193);
+  --color-utama: rgb(11 107 71);
+  --color-utama-tekan: rgb(8 81 54);
+  --color-utama-muda: rgb(219 239 228);
+  --color-hutang: rgb(160 58 0);
+  --color-hutang-tekan: rgb(122 44 0);
+  --color-hutang-muda: rgb(255 232 219);
+  --color-sedikit: rgb(110 68 0);
+  --color-sedikit-muda: rgb(255 237 184);
+  --color-habis: rgb(168 32 26);
+  --color-habis-tekan: rgb(127 23 18);
+  --color-habis-muda: rgb(251 225 223);
+
+  /* Text styles */
+  --text-angka-besar: 40px;
+  --text-angka-besar--font-weight: 700;
+  --text-angka-besar--line-height: 46px;
+  --text-angka-sedang: 32px;
+  --text-angka-sedang--font-weight: 700;
+  --text-angka-sedang--line-height: 38px;
+  --text-judul: 28px;
+  --text-judul--font-weight: 700;
+  --text-judul--line-height: 34px;
+  --text-harga: 24px;
+  --text-harga--font-weight: 700;
+  --text-harga--line-height: 30px;
+  --text-isi-tebal: 20px;
+  --text-isi-tebal--font-weight: 600;
+  --text-isi-tebal--line-height: 26px;
+  --text-isi: 18px;
+  --text-isi--font-weight: 400;
+  --text-isi--line-height: 24px;
+  --text-label: 16px;
+  --text-label--font-weight: 600;
+  --text-label--line-height: 20px;
+
+  /* Font families */
+  --font-angka-besar: Figtree;
+  --font-angka-sedang: Figtree;
+  --font-judul: Figtree;
+  --font-harga: Figtree;
+  --font-isi-tebal: Figtree;
+  --font-isi: Figtree;
+  --font-label: Figtree;
+
+  /* Corners */
+  --radius-kecil: 8px;
+  --radius-sedang: 14px;
+  --radius-besar: 16px;
+}

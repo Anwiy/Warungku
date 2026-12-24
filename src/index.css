@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "./theme.css";
+@source not "../design";
+@source not "../docs";
+
+/* Layar kecil: rancangan dibuat untuk 390×844, tapi harus muat di 360×640. */
+@custom-variant sempit (@media (max-width: 379px));
+@custom-variant pendek (@media (max-height: 720px));
+
+:root {
+  --aman-atas: env(safe-area-inset-top, 0px);
+  --aman-bawah: env(safe-area-inset-bottom, 0px);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  body {
+    margin: 0;
+    background: var(--color-latar);
+    color: var(--color-teks);
+    font-family: Figtree, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-teks);
+    outline-offset: 2px;
+  }
+  input {
+    min-width: 0;
+    background: transparent;
+  }
+  input:focus-visible {
+    outline: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scale: none !important;
+  }
+}
