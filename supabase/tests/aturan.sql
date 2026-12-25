@@ -4,7 +4,6 @@
 begin;
 
 create schema uji;
-create table uji.lulus (nama text);
 
 -- Bertindak sebagai seorang pengguna aplikasi.
 create function uji.jadi(p_id uuid, p_anonim boolean default false) returns void language plpgsql as $$
@@ -23,7 +22,8 @@ begin
   if p_hasil is distinct from p_harus then
     raise exception 'GAGAL: % (hasil %, seharusnya %)', p_nama, p_hasil, p_harus;
   end if;
-  insert into uji.lulus values (p_nama);
+  -- Dihitung di pengaturan, bukan tabel: SQL Editor menambahkan perintah RLS untuk setiap tabel baru.
+  perform set_config('uji.lulus', (coalesce(nullif(current_setting('uji.lulus', true), ''), '0')::int + 1)::text, true);
 end $$;
 -- Perintah ini harus ditolak dengan kode galat p_kode.
 create function uji.tolak(p_nama text, p_sql text, p_kode text) returns void language plpgsql as $$
@@ -46,7 +46,6 @@ create function uji.jual(p_id text, p_isi jsonb default '{}') returns jsonb lang
                          'jumlah', 0.5, 'satuan', 'kg', 'harga', 14000, 'banyak', 1))) || p_isi
 $$;
 grant usage on schema uji to authenticated, anon;
-grant insert on uji.lulus to authenticated, anon;
 
 -- a1 = pemilik A, a2 = HP pembantu A, b1 = pemilik B, c1 = orang asing, c2 = orang asing anonim
 insert into auth.users (id) values
@@ -350,6 +349,6 @@ begin
   perform uji.admin();
 end $$;
 
-select count(*) || ' pemeriksaan lulus' as hasil from uji.lulus;
+select current_setting('uji.lulus') || ' pemeriksaan lulus' as hasil;
 
 rollback;
