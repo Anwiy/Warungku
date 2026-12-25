@@ -30,26 +30,33 @@ In **Authentication**, open the sign-in settings and turn on **Allow anonymous s
 
 1. In Supabase, open **Authentication > Sign In / Providers > Google** and copy the **callback URL**. It ends in `/auth/v1/callback`.
 2. In [Google Cloud Console](https://console.cloud.google.com), create a project and fill in the consent screen: app name "Warung" and your email.
-3. Go to **Credentials > Create credentials > OAuth client ID**, type **Web application**. Under **Authorized redirect URIs**, paste the callback URL.
+3. Go to **Credentials > Create credentials > OAuth client ID**, type **Web application** (this is also right for Android and iPhone, because the app is an installable web app). Name: `Warung Supabase`. Under **Authorized redirect URIs**, paste the callback URL.
 4. Copy the client ID and client secret into the Google page in Supabase, and turn Google on.
 5. While the consent screen is in "Testing", only test users you list can log in. Add your own Google account.
 
 ## 5. Tell the app where the server is
 
 1. In the project folder, copy `.env.example` to `.env.local`.
-2. Fill in the project URL and the **publishable** key. It starts with `sb_publishable_`. Both are behind the **Connect** button, or under **Settings > API Keys**.
+2. `VITE_SUPABASE_URL`: the project URL, like `https://abcdefgh.supabase.co`. Not the address of the dashboard page.
+3. `VITE_SUPABASE_KEY`: the **publishable** key, which starts with `sb_publishable_`. Find it under **Settings > API Keys**.
+4. To log in on this computer, add `http://localhost:4173` under **Authentication > URL Configuration > Redirect URLs**, then run `npm run hp` and open that address.
 
 `.env.local` stays on your computer; git ignores it. With it empty, the app shows the sample data.
 
-## 6. Put the app online
+## 6. Put the app online with Cloudflare Pages
 
 Phones need HTTPS to install the app and open it offline.
 
-1. Run `npm run build`. This makes the `dist` folder.
-2. In [Cloudflare](https://dash.cloudflare.com), create a **Pages** project by uploading files directly, and upload the `dist` folder. You get an address such as `https://warung-xxx.pages.dev`.
-3. In Supabase, open **Authentication > URL Configuration**. Set **Site URL** to that address, and add it to **Redirect URLs** too. To test on this computer, also add `http://localhost:4173`.
+1. In [Cloudflare](https://dash.cloudflare.com), go to **Workers & Pages > Create** and choose **Pages** (not Workers).
+2. Connect GitHub and choose `Anwiy/Warungku`.
+3. Production branch: `main` · Framework preset: None · Build command: `npm run build` · Build output directory: `dist`.
+4. Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` with the same values as in `.env.local`, and `NODE_VERSION` = `22`.
+5. Deploy. You get an address ending in `.pages.dev`.
+6. In Supabase, open **Authentication > URL Configuration**. Set **Site URL** to that address and add it to **Redirect URLs** too.
 
-After each update, run the build again and upload the new `dist`.
+Each push to `main` now updates the app. After changing an environment variable, start a new deployment, because the values are built into the app.
+
+**Install it:** on Android, Chrome's menu > **Install app** or **Add to Home screen**. On iPhone, Safari's **Share > Add to Home Screen**. Log in from the installed app.
 
 ## 7. Check it with two phones
 
@@ -62,4 +69,4 @@ After each update, run the build again and upload the new `dist`.
 
 ## Sources
 
-[GitHub integration](https://supabase.com/docs/guides/deployment/branching/github-integration) · [API keys](https://supabase.com/docs/guides/getting-started/api-keys) · [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) · [Cloudflare Pages upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+[GitHub integration](https://supabase.com/docs/guides/deployment/branching/github-integration) · [API keys](https://supabase.com/docs/guides/getting-started/api-keys) · [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) · [Cloudflare Pages with GitHub](https://developers.cloudflare.com/pages/get-started/git-integration/)
