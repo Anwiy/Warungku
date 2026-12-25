@@ -6,17 +6,21 @@ You do these steps because they need your own accounts. Everything here has a fr
 
 ## 1. Create the Supabase project
 
-1. Sign in at [supabase.com](https://supabase.com) and choose **New project**.
-2. Name: `warung`. Region: **Southeast Asia (Singapore)**. Plan: Free.
-3. Let it make a database password and keep it in a password manager.
+1. Sign in at [supabase.com](https://supabase.com) and choose **New project**. Plan: Free.
+2. Region: **Asia-Pacific**, or **Singapore** if you can pick an exact location.
+3. Enable Data API: **on**. Grant API access to new tables automatically: **off**. Enable RLS on new tables automatically: **on**.
+4. Postgres type: **Postgres (default)**.
+5. Keep the database password in a password manager.
 
-## 2. Create the tables
+## 2. Create the tables through GitHub
 
-1. Open **SQL Editor** and start a new query.
-2. Paste all of `supabase/migrations/20261224000000_awal.sql` and press **Run**. It should end with "Success".
-3. In another new query, paste all of `supabase/tests/aturan.sql` and press **Run**. It checks the security rules and then undoes everything it added. An error here means something is wrong: send me the message.
+1. In the project's settings, open the **GitHub integration** and connect `Anwiy/Warungku`.
+2. Working directory: `.` · Production branch: `main` · **Deploy to production: on**.
+3. The next push to `main` runs the new files in `supabase/migrations/`. Don't paste those files into the SQL Editor as well: the second run would fail.
+4. Check in **Table Editor** that tables such as `barang` and `penjualan` exist.
+5. In **SQL Editor**, paste all of `supabase/tests/aturan.sql` and press **Run**. It checks the security rules and then undoes everything it added. An error means something is wrong: send me the message.
 
-Run the first file only once.
+From now on, a new file in `supabase/migrations/` changes the real database as soon as it is pushed to `main`. Never edit a migration that has already run; add a new file instead.
 
 ## 3. Allow helper phones
 
@@ -58,4 +62,4 @@ After each update, run the build again and upload the new `dist`.
 
 ## Sources
 
-[API keys](https://supabase.com/docs/guides/getting-started/api-keys) · [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) · [Cloudflare Pages upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+[GitHub integration](https://supabase.com/docs/guides/deployment/branching/github-integration) · [API keys](https://supabase.com/docs/guides/getting-started/api-keys) · [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous) · [Cloudflare Pages upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
