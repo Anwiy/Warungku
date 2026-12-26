@@ -10,7 +10,7 @@ The database is the shared copy of the warung's prices, sales and hutang. Each p
 |---|---|---|
 | 1 | How does the owner log in? | **Google account.** No password to remember and no login emails to send |
 | 2 | How does a helper's phone join? | **A 6-digit code shown on the owner's phone.** It works once, for 15 minutes. The helper needs no account. If they clear the browser or change phone, the owner gives a new code |
-| 3 | What can helpers do? | **The same as the owner**, including changing prices, cancelling any sale and seeing Laporan. The one exception is adding and removing phones |
+| 3 | What can helpers do? | **The same as the owner**, including changing prices, cancelling any sale and seeing Laporan. The exceptions are adding and removing phones, and (since 26 December 2026) deleting sales from Riwayat |
 | 4 | When is a customer's name needed? | **Required for hutang, optional for cash and QRIS.** The app never insists on one for cash or QRIS |
 | 5 | Free or paid Supabase? | **Free for now.** It has no automatic backups, and a project is paused after about a week with little activity. Look at this again before real use |
 
@@ -96,6 +96,7 @@ The database writes this itself whenever a price changes, so the app can't forge
 | `waktu` | timestamptz | When it was sold, by the phone's clock |
 | `diterima_pada` | timestamptz | When it reached the server. Later than `waktu` for offline sales |
 | `dibatalkan_pada`, `dibatalkan_oleh` | empty | Filled when cancelled. The row is never deleted |
+| `dihapus_pada`, `dihapus_oleh` | empty | Filled when the owner deletes the sale from Riwayat. It is then also marked as cancelled, so nothing counts it |
 
 **`baris_penjualan`**: the items in a sale
 
@@ -147,6 +148,7 @@ The database enforces this through Row Level Security, not only the app's screen
 | Add products, change prices, delete | Yes | Yes | No |
 | Record sales, hutang and repayments | Yes | Yes | No |
 | Cancel a sale | Yes | Yes | No |
+| Delete a sale from Riwayat | Yes | No | No |
 | Add or remove phones | Yes | No | No |
 
 Every price change, sale, repayment and cancellation records which phone did it.
@@ -157,6 +159,7 @@ The app can't write to the tables directly. It calls a few database functions th
 
 - `buat_warung`, `buat_undangan`, `pakai_undangan`, `cabut_anggota`
 - `simpan_barang`, `hapus_barang`, `pulihkan_barang`: needs internet
+- `hapus_penjualan`: owner only, needs internet
 - `catat_penjualan`, `batalkan_penjualan`, `catat_bayar_hutang`: safe to send twice
 
 Wrong invitation codes are limited per phone and across the warung, because six digits could otherwise be guessed.

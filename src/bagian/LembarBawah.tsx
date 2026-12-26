@@ -33,7 +33,7 @@ export function LembarBawah({ judul, keterangan, onTutup, children }: LembarBawa
   }, [sebelumnya]);
 
   return (
-    <div className="absolute inset-0 flex animate-muncul flex-col items-start bg-tirai">
+    <div className="absolute inset-0 z-20 flex animate-muncul flex-col items-start bg-tirai">
       <div className="w-full grow" onClick={onTutup} />
       <div
         ref={lembar}

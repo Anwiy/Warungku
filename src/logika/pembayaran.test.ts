@@ -3,7 +3,7 @@ import { dataContoh } from "@/data/contoh";
 import { sisaHutang } from "./hutang";
 import { tambah } from "./keranjang";
 import { totalPenjualan } from "./laporan";
-import { batalkan, jual, saranUang } from "./pembayaran";
+import { batalkan, hapusPenjualan, jual, saranUang } from "./pembayaran";
 
 const W = "2026-12-24T08:00:00Z";
 const sari = { id: "sari", nama: "Bu Sari", wa: "" };
@@ -32,6 +32,17 @@ test("batal mengembalikan hutang, total, dan stok, tapi catatannya tetap ada", (
   expect(totalPenjualan(b.penjualan)).toBe(totalPenjualan(awal.penjualan));
   expect(b.barang).toEqual(awal.barang);
   expect(b.penjualan).toHaveLength(awal.penjualan.length + 1);
+});
+test("dihapus: hilang dari catatan, hutang, total, dan stok", () => {
+  const awal = siap();
+  const d = jual(awal, { cara: "hutang", pelanggan: sari }, "p1", W)!;
+  const h = hapusPenjualan(d, "p1");
+  expect(h.penjualan).toEqual(awal.penjualan);
+  expect(sisaHutang(h, "sari")).toBe(120000);
+  expect(h.barang).toEqual(awal.barang);
+  // Yang sudah dibatalkan stoknya sudah kembali, jangan dikembalikan dua kali.
+  expect(hapusPenjualan(batalkan(d, "p1", W), "p1").barang).toEqual(awal.barang);
+  expect(hapusPenjualan(h, "p1")).toBe(h);
 });
 test("nama pembeli boleh kosong; kalau diisi tidak menjadi hutang", () => {
   expect(jual(siap(), { cara: "qris" }, "p", W)!.penjualan.at(-1)!.pelangganId).toBeNull();

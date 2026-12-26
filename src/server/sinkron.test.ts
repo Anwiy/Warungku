@@ -58,6 +58,9 @@ function hp(gudang = gudangPalsu()) {
   });
   return { gudang, antrean, api, server, sinkron, aksi, keluar, catatan, data: () => data, status: () => status! };
 }
+const apiKosong = {
+  simpanBarang: async () => {}, hapusBarang: async () => {}, pulihkanBarang: async () => {}, hapusPenjualan: async () => {},
+};
 const luring = () => new GalatServer("jaringan", "x");
 
 test("penjualan tanpa internet menunggu, lalu sampai sekali", async () => {
@@ -138,13 +141,36 @@ test("gabung: penjualan cash lama dibuang dari HP, hutang tidak", () => {
   expect(nanti.penjualan.every((p) => p.cara === "hutang")).toBe(true);
   expect(sisaHutang(nanti, "sari")).toBe(120000);
 });
+test("gabung: penjualan yang dihapus pemilik hilang dari HP lain", () => {
+  const d = dataContoh(W);
+  const p = d.penjualan.find((x) => x.id === "contoh-1")!;
+  const baru = gabung(d, kosong({ penjualan: [{ ...p, dibatalkan: W, dihapus: true }] }), Date.parse(W));
+  expect(baru.penjualan.map((x) => x.id)).toEqual(d.penjualan.map((x) => x.id).filter((id) => id !== "contoh-1"));
+  expect(sisaHutang(baru, "sari")).toBe(120000 - p.total);
+  // HP yang belum pernah melihatnya juga tidak menampilkannya.
+  expect(gabung(baru, kosong({ penjualan: [{ ...p, dihapus: true }] }), Date.parse(W)).penjualan).toEqual(baru.penjualan);
+});
 
+test("hapus penjualan: hilang dari HP hanya kalau server menerimanya", async () => {
+  let data = dataContoh(W);
+  const awal = data;
+  const hapusPenjualan = vi.fn(async (_id: string) => {});
+  const aksi = buatAksi(() => data, (d) => { data = d; }, {
+    antre: () => true, segarkan: () => {}, api: { ...apiKosong, hapusPenjualan },
+  });
+  hapusPenjualan.mockImplementationOnce(async () => { throw new GalatServer("ditolak", "Hanya pemilik."); });
+  expect(await aksi.hapusPenjualan("contoh-9")).toBe("Hanya pemilik.");
+  expect(data).toBe(awal);
+  expect(await aksi.hapusPenjualan("contoh-9")).toBeNull();
+  expect(hapusPenjualan).toHaveBeenLastCalledWith("contoh-9");
+  expect(data.penjualan.some((p) => p.id === "contoh-9")).toBe(false);
+});
 test("harga ditolak atau tanpa internet: tidak berubah di HP", async () => {
   let data = dataContoh(W);
   const simpanBarang = vi.fn(async () => { throw luring(); });
   const aksi = buatAksi(() => data, (d) => { data = d; }, {
     antre: () => true, segarkan: () => {},
-    api: { simpanBarang, hapusBarang: async () => {}, pulihkanBarang: async () => {} },
+    api: { ...apiKosong, simpanBarang },
   });
   const telur = data.barang[0]!;
   expect(await aksi.ubahHarga("telur", telur.satuan[2]!.id, 29000)).toBe("x");

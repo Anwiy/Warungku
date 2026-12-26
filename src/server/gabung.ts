@@ -17,11 +17,12 @@ const DUA_HARI = 2 * 24 * 3600_000;
  */
 export function gabung(data: Data, baru: Perubahan, sekarang: number): Data {
   const lama = new Map(data.penjualan.map((p) => [p.id, p]));
+  const dihapus = new Set(baru.penjualan.filter((p) => p.dihapus).map((p) => p.id));
   const penjualan = satukan(
     data.penjualan,
     // Pembatalan yang belum terkirim jangan sampai hidup lagi.
     baru.penjualan.map((p) => ({ ...p, dibatalkan: p.dibatalkan ?? lama.get(p.id)?.dibatalkan ?? null })),
-  ).filter((p) => p.cara === "hutang" || sekarang - Date.parse(p.waktu) < DUA_HARI);
+  ).filter((p) => !dihapus.has(p.id) && (p.cara === "hutang" || sekarang - Date.parse(p.waktu) < DUA_HARI));
 
   return {
     ...data,

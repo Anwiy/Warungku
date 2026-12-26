@@ -37,7 +37,8 @@ export interface Perubahan {
   sampai: string;
   barang: Barang[];
   pelanggan: Pelanggan[];
-  penjualan: Penjualan[];
+  /** `dihapus` = dihapus pemilik, harus hilang juga dari HP ini. */
+  penjualan: (Penjualan & { dihapus?: boolean })[];
   bayaran: Bayaran[];
   kaliDibeli: Record<string, number>;
 }
@@ -78,6 +79,7 @@ export function buatApi(klien: SupabaseClient) {
     catatPenjualan: (p: KirimanPenjualan) => panggil<void>("catat_penjualan", { p }),
     batalkanPenjualan: (id: string, waktu: string) =>
       panggil<void>("batalkan_penjualan", { p_id: id, p_waktu: waktu }),
+    hapusPenjualan: (id: string) => panggil<void>("hapus_penjualan", { p_id: id }),
     catatBayarHutang: (p: Bayaran) => panggil<void>("catat_bayar_hutang", { p }),
 
     ambilData: (sejak: string | null) => panggil<Perubahan>("ambil_data", { p_sejak: sejak }),

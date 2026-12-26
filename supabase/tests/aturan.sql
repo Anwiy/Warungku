@@ -206,7 +206,7 @@ begin
   perform uji.sama('bentuk waktu', (p ->> 'hargaDiubah') ~ '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$', true);
   select x into p from jsonb_array_elements(v -> 'penjualan') x where x ->> 'id' = 'f1000000-0000-4000-8000-000000000001';
   perform uji.sama('bentuk penjualan', p - 'waktu' - 'baris',
-    '{"id":"f1000000-0000-4000-8000-000000000001","total":24500,"cara":"cash","uang":50000,"kembalian":25500,"pelangganId":null,"dibatalkan":null}'::jsonb);
+    '{"id":"f1000000-0000-4000-8000-000000000001","total":24500,"cara":"cash","uang":50000,"kembalian":25500,"pelangganId":null,"dibatalkan":null,"dihapus":false}'::jsonb);
   perform uji.sama('bentuk baris', p -> 'baris' -> 1,
     '{"barangId":"b1000000-0000-4000-8000-000000000002","nama":"Telur ayam","jumlah":0.5,"satuan":"kg","harga":14000,"banyak":1}'::jsonb);
   perform uji.sama('kali dibeli tanpa yang batal', v -> 'kaliDibeli' ->> 'b1000000-0000-4000-8000-000000000001', '3');
@@ -274,6 +274,7 @@ begin
     perform uji.tolak('asing: ambil_data', 'select public.ambil_data()', 'WR001');
     perform uji.tolak('asing: laporan', 'select public.laporan_bulanan()', 'WR001');
     perform uji.tolak('asing: jual', $q$select public.catat_penjualan(uji.jual(gen_random_uuid()::text))$q$, 'WR001');
+    perform uji.tolak('asing: hapus penjualan', $q$select public.hapus_penjualan('f1000000-0000-4000-8000-000000000003')$q$, 'WR001');
     perform uji.tolak('asing: daftar HP', 'select public.daftar_hp()', 'WR001');
     perform uji.tolak('asing: buat kode', 'select public.buat_undangan()', 'WR001');
   end loop;
@@ -294,6 +295,7 @@ begin
   perform uji.tolak('B menjual barang A', $q$select public.catat_penjualan(uji.jual(gen_random_uuid()::text))$q$, 'WR002');
   perform uji.tolak('B memakai nomor penjualan A', $q$select public.catat_penjualan(uji.jual('f1000000-0000-4000-8000-000000000001'))$q$, 'WR002');
   perform uji.tolak('B membatalkan penjualan A', $q$select public.batalkan_penjualan('f1000000-0000-4000-8000-000000000001', now())$q$, 'WR002');
+  perform uji.tolak('B menghapus penjualan A', $q$select public.hapus_penjualan('f1000000-0000-4000-8000-000000000003')$q$, 'WR002');
   perform uji.tolak('B mencatat bayar untuk orang A', $q$select public.catat_bayar_hutang(jsonb_build_object('id', gen_random_uuid(),
     'pelangganId', 'e1000000-0000-4000-8000-000000000001', 'jumlah', 1, 'cara', 'cash', 'waktu', now()))$q$, 'WR002');
   perform public.hapus_barang('b1000000-0000-4000-8000-000000000001');
@@ -331,9 +333,51 @@ begin
     'cabut_anggota(gen_random_uuid())', 'daftar_hp()', $q$simpan_barang(gen_random_uuid(), 'x', '[]', true)$q$,
     'hapus_barang(gen_random_uuid())', 'pulihkan_barang(gen_random_uuid())', $q$catat_penjualan('{}')$q$,
     'batalkan_penjualan(gen_random_uuid(), now())', $q$catat_bayar_hutang('{}')$q$, 'ambil_data()',
-    'laporan_bulanan()'] loop
+    'laporan_bulanan()', 'hapus_penjualan(gen_random_uuid())'] loop
     perform uji.tolak('tanpa masuk: ' || t, 'select public.' || t, '42501');
   end loop;
+  perform uji.admin();
+end $$;
+
+-- ------------------------------------------- Menghapus penjualan: hanya pemilik
+do $$
+declare v public.penjualan; v_batal public.penjualan; x jsonb; v_total bigint;
+begin
+  perform uji.jadi('a1000000-0000-4000-8000-000000000002', true);
+  v_total := (public.laporan_bulanan() -> 'bulan' -> 3 ->> 'total')::bigint;
+  -- f3 dijual oleh HP pembantu ini sendiri: tetap tidak boleh dihapusnya.
+  perform uji.tolak('pembantu tidak bisa menghapus penjualan',
+    $q$select public.hapus_penjualan('f1000000-0000-4000-8000-000000000003')$q$, 'WR003');
+  perform uji.tolak('pembantu tidak bisa menghapus langsung',
+    $q$update public.penjualan set dihapus_pada = now() where id = 'f1000000-0000-4000-8000-000000000003'$q$, '42501');
+  perform uji.sama('belum ada yang terhapus', (select count(*) from public.penjualan where dihapus_pada is not null), 0::bigint);
+
+  perform uji.jadi('a1000000-0000-4000-8000-000000000001');
+  select * into v_batal from public.penjualan where id = 'f1000000-0000-4000-8000-000000000002';
+  perform public.hapus_penjualan('f1000000-0000-4000-8000-000000000003');
+  perform public.hapus_penjualan('f1000000-0000-4000-8000-000000000003');
+  perform public.hapus_penjualan('f1000000-0000-4000-8000-000000000004');
+  perform public.hapus_penjualan('f1000000-0000-4000-8000-000000000002');
+  perform uji.tolak('hapus yang tidak ada', 'select public.hapus_penjualan(gen_random_uuid())', 'WR002');
+  select * into v from public.penjualan where id = 'f1000000-0000-4000-8000-000000000003';
+  perform uji.sama('tahu siapa yang menghapus', v.dihapus_oleh, 'a1000000-0000-4000-8000-000000000001'::uuid);
+  perform uji.sama('barisnya tetap ada di server', (select count(*) from public.baris_penjualan where penjualan_id = v.id), 2::bigint);
+  perform uji.sama('tidak dihitung di Ringkasan', (public.laporan_bulanan() -> 'bulan' -> 3 ->> 'total')::bigint, v_total - 24500);
+  perform uji.sama('hutang dari penjualan itu hilang',
+    (select count(*) from public.penjualan where cara = 'hutang' and dibatalkan_pada is null), 0::bigint);
+  select * into v from public.penjualan where id = v_batal.id;
+  perform uji.sama('catatan pembatalan sebelumnya tidak berubah',
+    row(v.dibatalkan_pada, v.dibatalkan_oleh)::text, row(v_batal.dibatalkan_pada, v_batal.dibatalkan_oleh)::text);
+
+  -- HP pembantu diberi tahu, dan mengirim ulang penjualannya tidak menghidupkannya lagi.
+  perform uji.jadi('a1000000-0000-4000-8000-000000000002', true);
+  perform public.catat_penjualan(uji.jual('f1000000-0000-4000-8000-000000000003'));
+  perform public.batalkan_penjualan('f1000000-0000-4000-8000-000000000003', now());
+  select p into x from jsonb_array_elements(public.ambil_data(now() - interval '1 second') -> 'penjualan') p
+  where p ->> 'id' = 'f1000000-0000-4000-8000-000000000003';
+  perform uji.sama('HP lain tahu penjualannya dihapus', x ->> 'dihapus', 'true');
+  -- Aplikasi versi lama belum mengenal "dihapus"; di sana tampil sebagai dibatalkan.
+  perform uji.sama('dihapus juga berarti dibatalkan', x ->> 'dibatalkan' is not null, true);
   perform uji.admin();
 end $$;
 
@@ -365,6 +409,7 @@ begin
   perform uji.sama('pemilik tidak bisa mencabut diri sendiri', jsonb_array_length(public.daftar_hp()), 1);
   perform uji.jadi('a1000000-0000-4000-8000-000000000002', true);
   perform uji.tolak('HP dicabut: ambil_data', 'select public.ambil_data()', 'WR001');
+  perform uji.tolak('HP dicabut: hapus penjualan', $q$select public.hapus_penjualan('f1000000-0000-4000-8000-000000000001')$q$, 'WR001');
   perform uji.tolak('HP dicabut: jual', $q$select public.catat_penjualan(uji.jual(gen_random_uuid()::text))$q$, 'WR001');
   perform uji.sama('HP dicabut: tidak melihat harga', (select count(*) from public.satuan), 0::bigint);
   perform uji.sama('HP dicabut: siapa_saya kosong', public.siapa_saya(), null::jsonb);

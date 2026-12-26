@@ -1,6 +1,6 @@
 import { sisaHutang } from "@/logika/hutang";
 import * as K from "@/logika/keranjang";
-import { batalkan, jual, type Pembayaran } from "@/logika/pembayaran";
+import { batalkan, hapusPenjualan, jual, type Pembayaran } from "@/logika/pembayaran";
 import type { Barang, CaraTerima, Data, PerubahanHarga, Satuan } from "@/logika/tipe";
 import type { IsiKiriman } from "@/server/antrean";
 import { GalatServer, PESAN_LURING, type Api } from "@/server/api";
@@ -10,9 +10,9 @@ import { buatId } from "./simpanan";
 export interface Tujuan {
   /** Boleh tanpa internet. false = memori HP penuh, jangan dianggap tersimpan. */
   antre: (isi: IsiKiriman) => boolean;
-  /** Harus ada internet: harga dan barang. */
-  api: Pick<Api, "simpanBarang" | "hapusBarang" | "pulihkanBarang"> | null;
-  /** Dipanggil sesudah barang berubah di server. */
+  /** Harus ada internet: harga, barang, dan menghapus penjualan. */
+  api: Pick<Api, "simpanBarang" | "hapusBarang" | "pulihkanBarang" | "hapusPenjualan"> | null;
+  /** Dipanggil sesudah ada yang berubah di server. */
   segarkan: () => void;
 }
 
@@ -128,6 +128,9 @@ export function buatAksi(lihat: () => Data, ganti: (data: Data) => void, tujuan:
     hapusBarang: (id: string) => lewatServer((api) => api.hapusBarang(id), () => ubahBarang(id, { dihapus: true })),
     pulihkanBarang: (id: string) =>
       lewatServer((api) => api.pulihkanBarang(id), () => ubahBarang(id, { dihapus: false })),
+    /** Hanya pemilik; server menolak yang lain. */
+    hapusPenjualan: (id: string) =>
+      lewatServer((api) => api.hapusPenjualan(id), () => ganti(hapusPenjualan(lihat(), id))),
   };
 }
 

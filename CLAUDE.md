@@ -61,7 +61,7 @@ Five tabs: **Jual, Harga, Hutang, Laporan, Setelan**. Numbers match the files in
 | 09 | Hutang | Total unpaid and the list of people. A row → 10 |
 | 10 | Hutang per orang | What was taken and paid. **Lunas semua** → 19, **Bayar sebagian** → 15 |
 | 15 | Bayar sebagian | Amount and payment method, shows what remains |
-| 11, 12 | Laporan | Ringkasan (month total, 4-month bars, top 3) and Riwayat (sales today) |
+| 11, 12 | Laporan | Ringkasan (month total, 4-month bars, top 3) and Riwayat (sales today). Only the owner sees **Hapus** on each sale, with a confirmation sheet |
 | 17, 18, 19 | Confirmation sheets | Bottom sheets over 03, 06 and 10: remove item, cancel sale, mark as paid |
 | 20, 21 | Asisten | Examples, speak or type. Listening state |
 | 22, 23, 24 | Izin | Approve adding, changing a price, deleting |
@@ -83,6 +83,7 @@ Five tabs: **Jual, Harga, Hutang, Laporan, Setelan**. Numbers match the files in
 - QRIS is only a label. The app can't check that the money arrived.
 - Hutang always needs a customer.
 - Cancelling a sale keeps the record, marked as cancelled, and removes it from totals, hutang and stock.
+- Deleting a sale (owner only, needs internet) also takes it out of Riwayat on every phone. The server keeps the row, marked with who deleted it and when.
 
 **Hutang**
 - Repayments can be partial. A repayment is **not** a new sale. Keep *total sales* and *money received* separate.
@@ -123,7 +124,7 @@ React, TypeScript, Vite, Tailwind v4, React Router, `vite-plugin-pwa`. Supabase 
 - Each unit of a product has its own price. Changing the 1 kg price does not change the ½ kg price.
 - A sale stores the product name, unit and price as they were at that moment.
 - Every price change records who, when, old and new price. Deleting a product hides it, and past sales stay.
-- Every table belongs to a warung. Supabase Row Level Security keeps other warungs out. Helpers can do everything the owner can, except add or remove phones.
+- Every table belongs to a warung. Supabase Row Level Security keeps other warungs out. Helpers can do everything the owner can, except add or remove phones and delete sales from Riwayat.
 - Prices can only be changed online. Search, cart and sales work offline. Offline sales are sent later, each with an ID made on the phone, so none is saved twice.
 
 ## Milestones

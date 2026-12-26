@@ -65,4 +65,15 @@ export function batalkan(data: Data, id: string, waktu: string): Data {
   };
 }
 
+/** Catatannya hilang dari HP. Total dan hutang dihitung dari catatan, jadi ikut berubah. */
+export function hapusPenjualan(data: Data, id: string): Data {
+  const p = data.penjualan.find((x) => x.id === id);
+  if (!p) return data;
+  return {
+    ...data,
+    penjualan: data.penjualan.filter((x) => x.id !== id),
+    barang: p.dibatalkan ? data.barang : geserStok(data.barang, p.baris, 1),
+  };
+}
+
 export const NAMA_CARA: Record<CaraJual, string> = { cash: "Cash", qris: "QRIS", hutang: "Hutang" };

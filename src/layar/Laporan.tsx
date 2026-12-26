@@ -1,11 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { Ikon } from "@/bagian/Ikon";
 import { MenuBawah } from "@/bagian/MenuBawah";
 import { Layar } from "@/bagian/Layar";
+import { LembarBawah } from "@/bagian/LembarBawah";
 import { useToko, type StatusServer } from "@/data/Toko";
 import { angka, bulanPendek, jam, juta, namaBulan, ringkasBelanja, rupiah } from "@/logika/format";
+import { saldoHutang } from "@/logika/hutang";
 import { empatBulan, palingLaku, penjualanHari, totalPenjualan, type LaporanBulanan } from "@/logika/laporan";
 import { NAMA_CARA } from "@/logika/pembayaran";
+import type { Penjualan } from "@/logika/tipe";
 import { GalatServer, PESAN_LURING } from "@/server/api";
 import { Daftar } from "@/ui/components/Baris";
 import { Deret } from "@/ui/components/Pilihan";
@@ -24,15 +28,24 @@ const ALAMAT: Record<Bagian, string> = { ringkasan: "/laporan", riwayat: "/lapor
 /** Layar 11 dan 12. */
 export function Laporan({ bagian }: { bagian: Bagian }) {
   const pindah = useNavigate();
+  const { penjualan, server } = useToko();
+  // Server juga memeriksanya; di sini supaya pembantu tidak melihat tombolnya.
+  const pemilik = !server || server.sesi.saya.peran === "pemilik";
+  const [ditanya, setDitanya] = useState<string | null>(null);
+  const dihapus = penjualan.find((p) => p.id === ditanya); // Bisa sudah hilang, dihapus dari HP pemilik yang lain.
   return (
-    <Layar judul="Laporan" kaki={<MenuBawah aktif="laporan" />}>
+    <Layar
+      judul="Laporan"
+      kaki={<MenuBawah aktif="laporan" />}
+      lembar={dihapus ? <LembarHapus p={dihapus} onTutup={() => setDitanya(null)} /> : null}
+    >
       <Deret
         label="Laporan"
         pilihan={BAGIAN}
         nilai={bagian}
         onPilih={(b) => void pindah(ALAMAT[b], { replace: true })}
       />
-      {bagian === "ringkasan" ? <Ringkasan /> : <Riwayat />}
+      {bagian === "ringkasan" ? <Ringkasan /> : <Riwayat onHapus={pemilik ? setDitanya : null} />}
     </Layar>
   );
 }
@@ -168,7 +181,54 @@ function IsiRingkasan({ bulan, laku }: LaporanBulanan) {
   );
 }
 
-function Riwayat() {
+function LembarHapus({ p, onTutup }: { p: Penjualan; onTutup: () => void }) {
+  const toko = useToko();
+  const [sibuk, setSibuk] = useState(false);
+  const [salah, setSalah] = useState<string | null>(null);
+  const orang = p.cara === "hutang" && !p.dibatalkan ? toko.pelanggan.find((x) => x.id === p.pelangganId) : undefined;
+  const saldo = orang ? saldoHutang(toko, orang.id) - p.total : 0;
+
+  const hapus = async () => {
+    setSibuk(true);
+    setSalah(null);
+    const gagal = await toko.aksi.hapusPenjualan(p.id);
+    if (!gagal) return onTutup();
+    setSalah(gagal);
+    setSibuk(false);
+  };
+
+  return (
+    <LembarBawah
+      judul="Hapus penjualan ini?"
+      keterangan={
+        p.dibatalkan
+          ? "Penjualan ini sudah dibatalkan. Catatannya akan hilang dari Riwayat dan tidak bisa dikembalikan."
+          : `Catatannya hilang dari Riwayat dan ${rupiah(p.total)} tidak dihitung lagi di Laporan. Tidak bisa dikembalikan.`
+      }
+      onTutup={onTutup}
+    >
+      <div className="mb-2 flex w-full flex-none flex-col items-start gap-0.5 border-y border-garis py-3">
+        <span className="text-isi-tebal text-pretty text-teks">{ringkasBelanja(p.baris)}</span>
+        <span className="text-isi text-teks-kedua">
+          {jam(p.waktu)}, {NAMA_CARA[p.cara]}, {rupiah(p.total)}
+        </span>
+        {orang ? (
+          <span className="mt-1 text-isi text-hutang-teks">
+            {saldo < 0
+              ? `${orang.nama} jadi kelebihan bayar ${rupiah(-saldo)}.`
+              : `Hutang ${orang.nama} menjadi ${rupiah(saldo)}.`}
+          </span>
+        ) : null}
+      </div>
+      {salah ? <p role="alert" className="text-isi text-habis-teks">{salah}</p> : null}
+      <Tombol tipe="bahaya" disabled={sibuk} onClick={() => void hapus()}>Ya, hapus</Tombol>
+      <Tombol tipe="kedua" onClick={onTutup}>Tidak jadi</Tombol>
+    </LembarBawah>
+  );
+}
+
+/** `onHapus` null = bukan pemilik, tanpa tombol Hapus. */
+function Riwayat({ onHapus }: { onHapus: ((id: string) => void) | null }) {
   const toko = useToko();
   const daftar = penjualanHari(toko, new Date().toISOString());
 
@@ -209,6 +269,17 @@ function Riwayat() {
                   >
                     {p.dibatalkan ? "Dibatalkan" : NAMA_CARA[p.cara]}
                   </span>
+                  {onHapus ? (
+                    <button
+                      type="button"
+                      aria-label={`Hapus ${ringkasBelanja(p.baris)}, jam ${jam(p.waktu)}`}
+                      onClick={() => onHapus(p.id)}
+                      className="tekan -mr-2 -mb-2 flex min-h-12 items-center justify-center gap-2 rounded-kecil px-2 text-isi font-semibold text-habis-teks active:bg-habis-redup"
+                    >
+                      <Ikon nama="hapus" />
+                      Hapus
+                    </button>
+                  ) : null}
                 </div>
               </div>
             );
