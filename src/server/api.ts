@@ -1,4 +1,5 @@
 import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
+import type { LaporanBulanan } from "@/logika/laporan";
 import type { Barang, Bayaran, Pelanggan, Penjualan, Satuan } from "@/logika/tipe";
 
 /**
@@ -80,6 +81,7 @@ export function buatApi(klien: SupabaseClient) {
     catatBayarHutang: (p: Bayaran) => panggil<void>("catat_bayar_hutang", { p }),
 
     ambilData: (sejak: string | null) => panggil<Perubahan>("ambil_data", { p_sejak: sejak }),
+    laporanBulanan: () => panggil<LaporanBulanan>("laporan_bulanan"),
 
     /** Dipanggil setiap ada yang berubah di warung, dan setiap kali tersambung lagi. */
     dengarkan: (warungId: string, saatBerubah: () => void) => {

@@ -43,7 +43,7 @@ The app was redesigned in December 2026. **The code in `src/` is now the design.
 
 ## Screens
 
-Five tabs: **Jual, Harga, Hutang, Laporan, Setelan** (four while the `laporan` flag is off). Numbers match the files in `design/`.
+Five tabs: **Jual, Harga, Hutang, Laporan, Setelan**. Numbers match the files in `design/`.
 
 | # | Screen | What it does |
 |---|---|---|
@@ -135,7 +135,7 @@ Hide unfinished features with simple flags: `asisten`, `laporan`, `stok`.
 2. **Version 1, real data.** First propose the database tables in `docs/database.md` and wait for my OK. Then login, live price updates, offline use and real sales. Flags off.
    *Done when:* a price changed on one phone appears on another within seconds, and a sale made offline arrives once.
 3. **Version 2, assistant.** Test it with about 50 real sentences and show me the score.
-4. **Version 3, Laporan.** History, totals per day/week/month, best sellers by quantity and by rupiah.
+4. **Version 3, Laporan.** Started before the assistant: the tab is on, with this month's totals and today's sales. Still to do: history, totals per day/week/month, best sellers by quantity and by rupiah.
 5. **Version 4, stock.**
 
 ## Not designed yet

@@ -177,7 +177,7 @@ Three cases to know about:
 
 - **Stock:** milestone 5 adds its own columns and history. The flag stays off, so nothing is missing now.
 - **Assistant:** needs no table. It will use `simpan_barang` and `hapus_barang` with the permission of whoever pressed **Ya**.
-- **Laporan:** needs no table. It is calculated from sales.
+- **Laporan:** needs no table. The server adds up the sales per month (`laporan_bulanan`), because phones only keep the last two days of cash and QRIS sales.
 - **The sample data:** it won't be copied. A real warung starts with an empty price list.
 
 ## After your OK
