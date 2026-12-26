@@ -8,7 +8,7 @@ import { Tombol } from "@/ui/components/Tombol";
 
 export function KodeHp() {
   const { server } = useToko();
-  if (!server) return <Navigate to="/harga" replace />;
+  if (!server) return <Navigate to="/setelan" replace />;
   if (server.sesi.saya.peran !== "pemilik") return <Navigate to="/hp" replace />;
   return <Kode api={server.api} />;
 }
@@ -48,6 +48,7 @@ function Kode({ api }: { api: Api }) {
     <Layar
       judul="Kode untuk HP baru"
       onKembali={kembali}
+      classIsi="gap-5"
       bawah={
         salah || habis ? (
           <Tombol onClick={() => void minta()}>{salah ? "Coba lagi" : "Buat kode baru"}</Tombol>
@@ -56,24 +57,32 @@ function Kode({ api }: { api: Api }) {
         )
       }
     >
-      <p className="text-isi-tebal font-isi-tebal text-teks">
+      <p className="text-isi-tebal text-teks">
         Di HP baru, buka aplikasi ini, tekan “Saya punya kode”, lalu ketik:
       </p>
-      <div role="status" className="flex w-full flex-none flex-col items-center gap-1 rounded-[20px] bg-utama-muda px-5 py-5 text-center">
+      <div
+        className="kertas flex min-h-44 w-full flex-none animate-naik flex-col items-center justify-center gap-2 px-tepi py-6 text-center"
+      >
         {kode && !habis ? (
           <>
-            <span className="text-angka-besar font-angka-besar text-utama">
+            <span role="status" className="sr-only">
+              Kode: {[...kode.angka].join(" ")}
+            </span>
+            <span
+              aria-hidden="true"
+              className="font-angka text-angka-raksasa font-semibold whitespace-nowrap tabular-nums [word-spacing:0.06em]"
+            >
               {kode.angka.slice(0, 3)} {kode.angka.slice(3)}
             </span>
-            <span className="text-isi font-isi text-teks">Berlaku {menit} menit</span>
+            <span className="text-isi text-teks-kedua">Berlaku {menit} menit</span>
           </>
         ) : (
-          <span className="text-isi-tebal font-isi-tebal text-teks">
+          <span role="status" className="text-isi-tebal text-teks">
             {salah ?? (habis ? "Kode ini sudah tidak berlaku." : "Membuat kode…")}
           </span>
         )}
       </div>
-      <p className="text-isi font-isi text-teks-kedua">
+      <p className="text-isi text-teks-kedua">
         Berikan hanya kepada orang yang Anda percaya. HP itu bisa melihat hutang dan mengubah harga.
       </p>
     </Layar>

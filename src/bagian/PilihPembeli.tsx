@@ -3,6 +3,7 @@ import { buatId } from "@/data/simpanan";
 import { useToko } from "@/data/Toko";
 import { cocokCari, namaSama } from "@/logika/format";
 import type { Pelanggan } from "@/logika/tipe";
+import { Daftar } from "@/ui/components/Baris";
 import { Tombol } from "@/ui/components/Tombol";
 import { twClassNames } from "@/ui/utils";
 import { Ikon } from "./Ikon";
@@ -22,15 +23,58 @@ interface PilihPembeliProps {
 export function TombolPembeli({ pembeli, onBuka }: PilihPembeliProps) {
   return (
     <Tombol tipe="kedua" onClick={onBuka}>
+      <Ikon nama="orang" />
       {pembeli ? (
-        <span className="block max-w-[min(310px,calc(100vw-80px))] truncate">Pembeli: {pembeli.nama}</span>
+        <span className="line-clamp-2 min-w-0 text-left">Pembeli: {pembeli.nama}</span>
       ) : (
-        <span className="flex flex-col items-center">
+        <span className="flex min-w-0 flex-col items-start text-left">
           Tambah nama pembeli
-          <span className="text-label font-label">(boleh kosong)</span>
+          <span className="text-label font-medium text-teks-kedua">(boleh kosong)</span>
         </span>
       )}
     </Tombol>
+  );
+}
+
+interface BarisPilihOrangProps {
+  nama: string;
+  keterangan?: string;
+  dipilih: boolean;
+  /** Oranye hanya kalau yang dipilih akan berhutang. */
+  warna?: "biasa" | "hutang";
+  onClick: () => void;
+}
+
+/** Satu nama untuk dipilih, di dalam Daftar. Yang dipilih dicentang. */
+export function BarisPilihOrang({ nama, keterangan, dipilih, warna = "biasa", onClick }: BarisPilihOrangProps) {
+  return (
+    <div className="flex w-full flex-none py-1">
+      <button
+        type="button"
+        aria-pressed={dipilih}
+        onClick={onClick}
+        className={twClassNames(
+          "tekan -mx-2 flex min-h-14 grow items-center gap-3 rounded-kecil px-2 py-2 text-left text-teks active:bg-angkat",
+          keterangan && "min-h-18",
+          dipilih && "bg-pilih text-di-pilih active:bg-pilih",
+          dipilih && warna === "hutang" && "bg-hutang-redup text-teks active:bg-hutang-redup",
+        )}
+      >
+        <span
+          className={twClassNames(
+            "flex h-8 w-8 flex-none items-center justify-center rounded-full border-2 border-batas",
+            dipilih && "border-di-pilih",
+            dipilih && warna === "hutang" && "border-hutang bg-hutang text-di-hutang",
+          )}
+        >
+          {dipilih ? <Ikon nama="centang" className="h-5 w-5" tebal={3} /> : null}
+        </span>
+        <span className="flex min-w-0 grow basis-0 flex-col">
+          <span className="text-isi-tebal">{nama}</span>
+          {keterangan ? <span className="text-isi text-teks-kedua">{keterangan}</span> : null}
+        </span>
+      </button>
+    </div>
   );
 }
 
@@ -77,35 +121,30 @@ export function LembarPembeli({ pembeli, onPilih, onTutup }: LembarPembeliProps)
     <LembarBawah judul="Siapa pembelinya?" onTutup={onTutup}>
       {semua.length > PERLU_CARI ? <KolomCari petunjuk="Cari nama orang" nilai={dicari} onUbah={setDicari} /> : null}
       {semua.length ? (
-        <div className="flex max-h-[36dvh] w-full flex-col gap-2 overflow-y-auto pendek:max-h-[26dvh]">
-          {daftar.map((p) => {
-            const dipilih = p.id === pembeli?.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={dipilih}
-                onClick={() => pilih(p)}
-                className={twClassNames(
-                  "flex min-h-14 w-full flex-none cursor-pointer items-center gap-3 rounded-besar border border-solid border-garis bg-kartu px-4 py-2 text-left transition-all duration-150 active:bg-utama-muda",
-                  dipilih && "border-[3px] border-utama bg-utama-muda",
-                )}
-              >
-                <Ikon nama="orang" className={`h-7 w-7 ${dipilih ? "text-utama" : "text-teks-kedua"}`} />
-                <span className="min-w-0 grow basis-0 text-isi-tebal font-isi-tebal text-teks">{p.nama}</span>
-                {dipilih ? <Ikon nama="centang" className="h-7 w-7 text-utama" /> : null}
-              </button>
-            );
-          })}
+        // Melebar ke tepi supaya latar baris yang dipilih tidak terpotong.
+        <div className="-mx-2 flex max-h-[36dvh] flex-col self-stretch overflow-y-auto px-2">
+          <Daftar>
+            {daftar.map((p) => (
+              <BarisPilihOrang key={p.id} nama={p.nama} dipilih={p.id === pembeli?.id} onClick={() => pilih(p)} />
+            ))}
+          </Daftar>
           {daftar.length ? null : (
-            <p role="status" className="text-isi font-isi text-teks-kedua">
+            <p role="status" className="text-isi text-teks-kedua">
               Tidak ada orang bernama “{dicari.trim()}”.
             </p>
           )}
         </div>
       ) : null}
-      <Tombol tipe="kedua" onClick={() => setMenulis(true)}>Tulis nama baru</Tombol>
-      {pembeli ? <Tombol tipe="bahaya" onClick={() => pilih(null)}>Hapus nama</Tombol> : null}
+      <Tombol tipe="kedua" onClick={() => setMenulis(true)}>
+        <Ikon nama="tambah" />
+        Tulis nama baru
+      </Tombol>
+      {pembeli ? (
+        <Tombol tipe="kedua" className="text-habis-teks" onClick={() => pilih(null)}>
+          <Ikon nama="hapus" />
+          Hapus nama
+        </Tombol>
+      ) : null}
       <Tombol tipe="kedua" onClick={onTutup}>Tidak jadi</Tombol>
     </LembarBawah>
   );

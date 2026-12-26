@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { TombolKembali } from "@/ui/components/TombolKembali";
+import { TombolKembali } from "@/ui/components/TombolIkon";
 import { twClassNames } from "@/ui/utils";
 import { PitaStatus } from "./PitaStatus";
 
@@ -21,9 +21,9 @@ interface LayarProps {
   classIsi?: string;
   /** Kotak kalimat yang sedang dibacakan, di atas bagian bawah. */
   suara?: ReactNode;
-  /** Tombol utama, di atas latar putih. */
+  /** Tombol utama, selalu di tempat yang sama di bawah layar. */
   bawah?: ReactNode;
-  /** Bagian bawah lain (bar hijau, menu) tanpa latar putih. */
+  /** Bagian bawah lain (kertas keranjang, menu) tanpa alas. */
   kaki?: ReactNode;
   /** Lembar yang sedang terbuka. Layar di belakangnya tidak bisa ditekan. */
   lembar?: ReactNode;
@@ -32,24 +32,20 @@ interface LayarProps {
 export function Layar({ judul, onKembali, kanan, children, classIsi, suara, bawah, kaki, lembar }: LayarProps) {
   return (
     <div className="relative mx-auto h-dvh w-full max-w-[480px] overflow-hidden bg-latar">
-      <div inert={!!lembar} className="flex h-full w-full flex-col items-start pt-[max(8px,var(--aman-atas))]">
+      <div inert={!!lembar} className="flex h-full w-full flex-col pt-[max(8px,var(--aman-atas))] pendek:pt-(--aman-atas)">
         {judul ? (
-          <header
-            className={twClassNames(
-              "flex w-full flex-none items-center px-5 pt-2 pb-3",
-              onKembali && "gap-3.5 sempit:gap-2",
-            )}
-          >
+          <header className="flex min-h-18 w-full flex-none items-center gap-3 px-tepi py-2 pendek:min-h-16 sempit:gap-2">
             {onKembali ? <TombolKembali onClick={onKembali} /> : null}
-            <h1 className="min-w-0 text-judul font-judul text-teks sempit:text-[24px]">{judul}</h1>
-            <div className="flex grow items-start" />
+            <h1 className="min-w-0 grow basis-0 text-judul tracking-[-0.01em] text-teks sempit:text-[26px]">
+              {judul}
+            </h1>
             {kanan}
           </header>
         ) : null}
         <PitaStatus lengkap={!!judul && !onKembali} />
         <main
           className={twClassNames(
-            "flex min-h-0 w-full grow basis-0 flex-col items-start gap-3 overflow-y-auto px-5 pb-4",
+            "flex min-h-0 w-full grow basis-0 flex-col items-start gap-3 overflow-y-auto px-tepi pt-1 pb-5",
             classIsi,
           )}
         >
@@ -57,7 +53,7 @@ export function Layar({ judul, onKembali, kanan, children, classIsi, suara, bawa
         </main>
         {suara}
         {bawah ? (
-          <div className="flex w-full flex-none flex-col items-start gap-3 bg-kartu px-5 pt-4 pb-[max(28px,var(--aman-bawah))] pendek:gap-2 pendek:pt-3 pendek:pb-[max(12px,var(--aman-bawah))]">
+          <div className="flex w-full flex-none flex-col items-start gap-3 border-t border-garis bg-menu px-tepi pt-3 pb-[max(20px,var(--aman-bawah))] pendek:gap-2 pendek:pb-[max(12px,var(--aman-bawah))]">
             {bawah}
           </div>
         ) : null}

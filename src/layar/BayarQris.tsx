@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { LembarPembeli, TombolPembeli } from "@/bagian/PilihPembeli";
 import { useToko } from "@/data/Toko";
-import { rupiah } from "@/logika/format";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
 import { KerangkaBayar, usePembeliDibawa, useTotalBelanja } from "./Bayar";
 
@@ -12,7 +12,6 @@ export function BayarQris() {
   const jumlah = useTotalBelanja();
   const [pembeli, setPembeli] = useState(usePembeliDibawa());
   const [memilih, setMemilih] = useState(false);
-  const langkah = ["Minta pembeli scan QRIS warung", `Cek uang ${rupiah(jumlah)} sudah masuk di HP Anda`];
 
   const selesai = () => {
     const id = aksi.jual({ cara: "qris", pelanggan: pembeli });
@@ -31,17 +30,22 @@ export function BayarQris() {
         ) : null
       }
     >
-      <ol className="flex w-full flex-none flex-col items-start gap-4 rounded-besar bg-kartu px-4 py-[18px]">
-        {langkah.map((teks, i) => (
-          <li key={teks} className="flex w-full items-center gap-3.5">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-utama text-isi-tebal font-isi-tebal text-kartu">
-              {i + 1}
-            </span>
-            <span className="grow basis-0 text-isi-tebal font-isi-tebal text-teks">{teks}</span>
-          </li>
-        ))}
+      <ol className="flex w-full flex-none flex-col divide-y divide-garis">
+        <Langkah nomor={1}>Minta pembeli scan QRIS warung</Langkah>
+        <Langkah nomor={2}>
+          Cek uang <Rupiah n={jumlah} ukuran="harga" className="block" /> sudah masuk di HP Anda
+        </Langkah>
       </ol>
       <TombolPembeli pembeli={pembeli} onBuka={() => setMemilih(true)} />
     </KerangkaBayar>
+  );
+}
+
+function Langkah({ nomor, children }: { nomor: number; children: ReactNode }) {
+  return (
+    <li className="flex w-full items-baseline gap-3 py-4 first:pt-1">
+      <span className="w-5 flex-none font-angka text-angka-kecil font-semibold text-teks-kedua">{nomor}</span>
+      <span className="min-w-0 grow basis-0 text-isi-tebal text-teks">{children}</span>
+    </li>
   );
 }

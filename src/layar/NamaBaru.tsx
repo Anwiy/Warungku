@@ -4,7 +4,8 @@ import { KolomIsian } from "@/bagian/KolomIsian";
 import { Layar, useKembali } from "@/bagian/Layar";
 import { buatId } from "@/data/simpanan";
 import { useToko } from "@/data/Toko";
-import { namaSama, rupiah } from "@/logika/format";
+import { namaSama } from "@/logika/format";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
 import { BelumAdaBelanja, PesanPenuh, TeksCatatHutang, usePembeliDibawa, useTotalBelanja } from "./Bayar";
 
@@ -37,7 +38,7 @@ export function NamaBaru() {
     <Layar
       judul="Nama baru"
       onKembali={kembali}
-      classIsi="gap-4"
+      classIsi="gap-6 pendek:gap-5"
       bawah={
         <>
           <PesanPenuh />
@@ -47,21 +48,23 @@ export function NamaBaru() {
         </>
       }
     >
-      <KolomIsian
-        label="Nama"
-        placeholder="Ketik nama"
-        autoCapitalize="words"
-        enterKeyHint="next"
-        maxLength={40}
-        autoFocus
-        nilai={nama}
-        onUbah={setNama}
-      />
-      {kembar ? (
-        <p role="status" className="text-isi font-isi text-habis">
-          {rapi} sudah ada. Kalau orangnya lain, tambahkan keterangan, misalnya {rapi} RT 2.
-        </p>
-      ) : null}
+      <div className="flex w-full flex-none flex-col gap-2">
+        <KolomIsian
+          label="Nama"
+          placeholder="Ketik nama"
+          autoCapitalize="words"
+          enterKeyHint="next"
+          maxLength={40}
+          autoFocus
+          nilai={nama}
+          onUbah={setNama}
+        />
+        {kembar ? (
+          <p role="status" className="text-isi text-habis-teks">
+            {rapi} sudah ada. Kalau orangnya lain, tambahkan keterangan, misalnya {rapi} RT 2.
+          </p>
+        ) : null}
+      </div>
       <KolomIsian
         label="Nomor WhatsApp (boleh kosong)"
         jenis="telepon"
@@ -71,9 +74,9 @@ export function NamaBaru() {
         nilai={wa}
         onUbah={setWa}
       />
-      <div className="flex w-full flex-none flex-col items-start rounded-besar bg-hutang-muda px-[18px] py-3.5">
-        <span className="text-isi-tebal font-isi-tebal text-teks">Hutang yang dicatat</span>
-        <span className="text-angka-besar font-angka-besar text-hutang">{rupiah(jumlah)}</span>
+      <div className="kertas kertas-hutang flex w-full flex-none flex-col px-5 pt-5 pb-4 pendek:pt-4 pendek:pb-3">
+        <span className="text-isi-tebal">Hutang yang dicatat</span>
+        <Rupiah n={jumlah} ukuran="besar" />
       </div>
     </Layar>
   );

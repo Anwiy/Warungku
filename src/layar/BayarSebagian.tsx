@@ -6,9 +6,12 @@ import { useToko } from "@/data/Toko";
 import { bacaRupiah, rupiah } from "@/logika/format";
 import { pilihanBayar, sisaHutang } from "@/logika/hutang";
 import type { CaraTerima } from "@/logika/tipe";
-import { CaraBayar } from "@/ui/components/CaraBayar";
-import { Pilihan } from "@/ui/components/Pilihan";
+import { Deret, Pilihan } from "@/ui/components/Pilihan";
+import { BarisRupiah, Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
+import { PilihanUang } from "@/ui/components/Uang";
+import { twClassNames } from "@/ui/utils";
+import { BagianBayar, CARA_TERIMA } from "./Bayar";
 
 /** 15: membayar sebagian hutang. */
 export function BayarSebagian() {
@@ -28,17 +31,17 @@ export function BayarSebagian() {
 
   const pilihan = pilihanBayar(sisa);
   const diketik = dibayar !== null && !pilihan.includes(dibayar);
+  const sisaNanti = sisa - (dibayar ?? 0);
 
   return (
     <Layar
       judul={orang.nama}
       onKembali={kembali}
-      classIsi="gap-3.5"
+      classIsi="gap-5 pendek:gap-3"
       bawah={
         <>
-          <div role="status" className="flex w-full items-center justify-between rounded-besar bg-hutang-muda px-3 py-2.5">
-            <span className="text-isi-tebal font-isi-tebal text-teks">Sisa nanti</span>
-            <span className="text-angka-sedang font-angka-sedang text-hutang">{rupiah(sisa - (dibayar ?? 0))}</span>
+          <div role="status" className="w-full">
+            <BarisRupiah label="Sisa nanti" n={sisaNanti} className={sisaNanti ? "text-hutang-teks" : "text-utama-teks"} />
           </div>
           <Tombol
             disabled={!dibayar || tersimpan}
@@ -75,26 +78,36 @@ export function BayarSebagian() {
         ) : null
       }
     >
-      <div className="flex w-full flex-none items-center gap-3">
-        <span className="grow basis-0 text-isi-tebal font-isi-tebal text-teks">Sisa hutang</span>
-        <span className="text-angka-sedang font-angka-sedang text-hutang">{rupiah(sisa)}</span>
-      </div>
-      <h2 className="text-isi-tebal font-isi-tebal text-teks">Dibayar berapa?</h2>
-      <div className="grid w-full flex-none grid-cols-2 gap-x-2.5 gap-y-3.5">
-        {pilihan.map((n) => (
-          <Pilihan key={n} label={rupiah(n)} dipilih={dibayar === n} onClick={() => setDibayar(n)} />
-        ))}
-        <Pilihan
-          label={diketik ? rupiah(dibayar) : "Ketik sendiri"}
-          dipilih={diketik}
-          onClick={() => setMengetik(true)}
-        />
-      </div>
-      <h2 className="text-isi-tebal font-isi-tebal text-teks">Dibayar pakai apa?</h2>
-      <div className="flex w-full flex-none items-center gap-2.5">
-        <CaraBayar label="Cash" jenis="cash" keadaan={cara === "cash" ? "dipilih" : "biasa"} onClick={() => setCara("cash")} />
-        <CaraBayar label="QRIS" jenis="qris" keadaan={cara === "qris" ? "dipilih" : "biasa"} onClick={() => setCara("qris")} />
-      </div>
+      <BarisRupiah label="Sisa hutang" n={sisa} className="text-hutang-teks" />
+      <BagianBayar judul="Dibayar berapa?">
+        <div className="grid w-full flex-none grid-cols-2 gap-3 pendek:gap-2">
+          {pilihan.map((n) => (
+            <PilihanUang key={n} nilai={n} dipilih={dibayar === n} onClick={() => setDibayar(n)} />
+          ))}
+          <Pilihan
+            className={twClassNames(
+              pilihan.length % 2 === 0 && "col-span-2",
+              // Angkanya di tempat yang sama seperti di uang kertas, jauh dari centang.
+              diketik && "items-end justify-start pb-1.5",
+            )}
+            dipilih={diketik}
+            onClick={() => setMengetik(true)}
+          >
+            {diketik ? (
+              <Rupiah
+                n={dibayar}
+                ukuran={dibayar < 1_000_000 ? "baris" : "kecil"}
+                className={dibayar < 1_000_000 ? "sempit:text-[calc(32px*var(--skala-angka))]" : undefined}
+              />
+            ) : (
+              "Ketik sendiri"
+            )}
+          </Pilihan>
+        </div>
+      </BagianBayar>
+      <BagianBayar judul="Dibayar pakai apa?">
+        <Deret label="Dibayar pakai apa?" pilihan={CARA_TERIMA} nilai={cara} onPilih={setCara} />
+      </BagianBayar>
     </Layar>
   );
 }

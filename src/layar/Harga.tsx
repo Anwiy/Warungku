@@ -5,10 +5,10 @@ import { Layar } from "@/bagian/Layar";
 import { MenuBawah } from "@/bagian/MenuBawah";
 import { useToko } from "@/data/Toko";
 import { flags } from "@/flags";
-import { cocokCari, perSatuan, rupiah } from "@/logika/format";
+import { cocokCari, perSatuan } from "@/logika/format";
 import { satuanUtama } from "@/logika/keranjang";
 import { labelStok } from "@/logika/stok";
-import { BarisHarga } from "@/ui/components/BarisHarga";
+import { BarisHarga, Daftar } from "@/ui/components/Baris";
 import { Tombol } from "@/ui/components/Tombol";
 import { TombolKecil } from "@/ui/components/TombolKecil";
 
@@ -26,13 +26,12 @@ export function Harga() {
       judul="Harga"
       kanan={
         flags.asisten ? (
-          <TombolKecil className="-my-2" label="Asisten" jenis="asisten" onClick={() => void pindah("/asisten")} />
+          <TombolKecil label="Asisten" ikon="mikrofon" onClick={() => void pindah("/asisten")} />
         ) : null
       }
-      classIsi="gap-2.5"
       kaki={
         <>
-          <div className="flex w-full flex-none items-center px-5 pb-3">
+          <div className="w-full flex-none border-t border-garis bg-latar px-tepi py-3">
             <Tombol onClick={() => void pindah("/harga/baru")}>Tambah barang baru</Tombol>
           </div>
           <MenuBawah aktif="harga" />
@@ -40,31 +39,30 @@ export function Harga() {
       }
     >
       <KolomCari petunjuk="Cari nama barang" nilai={dicari} onUbah={setDicari} />
-      {daftar.map((b) => {
-        const satuan = satuanUtama(b);
-        const stok = flags.stok ? labelStok(b) : { teks: "", stok: "tanpa" as const };
-        return (
-          <BarisHarga
-            key={b.id}
-            nama={b.nama}
-            harga={rupiah(satuan.harga)}
-            satuan={perSatuan(satuan)}
-            stokTeks={stok.teks}
-            stok={stok.stok}
-            onClick={() => void pindah(`/harga/${b.id}`)}
-          />
-        );
-      })}
+      {daftar.length ? (
+        <Daftar className="-mt-1">
+          {daftar.map((b) => {
+            const satuan = satuanUtama(b);
+            return (
+              <BarisHarga
+                key={b.id}
+                nama={b.nama}
+                harga={satuan.harga}
+                satuan={perSatuan(satuan)}
+                stok={flags.stok ? labelStok(b) : { teks: "", stok: "tanpa" }}
+                onClick={() => void pindah(`/harga/${b.id}`)}
+              />
+            );
+          })}
+        </Daftar>
+      ) : null}
       {daftar.length || (belumDiambil && !server.daring) ? null : (
-        <p role="status" className="text-isi font-isi text-teks-kedua">
+        <p role="status" className="text-isi text-teks-kedua">
           {belumDiambil ? "Mengambil daftar harga…"
           : mencari ? `Tidak ada barang bernama “${dicari.trim()}”.`
           : "Belum ada barang."}
         </p>
       )}
-      {server && !mencari ? (
-        <Tombol tipe="kedua" onClick={() => void pindah("/hp")}>HP yang terhubung</Tombol>
-      ) : null}
     </Layar>
   );
 }

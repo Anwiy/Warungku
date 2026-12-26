@@ -5,9 +5,9 @@ import type { Bacakan } from "./useBacakan";
 /** Tombol Bacakan yang berubah menjadi Berhenti. */
 export function TombolBacakan({ suara, label = "Bacakan" }: { suara: Bacakan; label?: string }) {
   return suara.aktif ? (
-    <TombolKecil label="Berhenti" jenis="berhenti" onClick={suara.berhenti} />
+    <TombolKecil label="Berhenti" ikon="berhenti" nyala onClick={suara.berhenti} />
   ) : (
-    <TombolKecil label={label} jenis="suara" onClick={suara.mulai} />
+    <TombolKecil label={label} ikon="suara" onClick={suara.mulai} />
   );
 }
 
@@ -15,9 +15,12 @@ export function TombolBacakan({ suara, label = "Bacakan" }: { suara: Bacakan; la
 export function KotakSuara({ suara }: { suara: Bacakan }) {
   if (!suara.aktif) return null;
   return (
-    <div role="status" className="flex w-full flex-none items-center gap-3 bg-teks px-5 py-4 pendek:py-3">
-      <Ikon nama="suara" className="h-7 w-7 text-kartu" />
-      <span className="grow basis-0 text-isi-tebal font-isi-tebal text-kartu">{suara.kalimat}</span>
+    <div
+      role="status"
+      className="flex w-full flex-none animate-muncul items-center gap-3 bg-utama-redup px-tepi py-4 text-isi-tebal text-teks pendek:py-3"
+    >
+      <Ikon nama="suara" className="h-7 w-7 text-utama-teks" />
+      <span className="grow basis-0">{suara.kalimat}</span>
     </div>
   );
 }

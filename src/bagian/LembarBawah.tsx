@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { fokusKeJudul } from "./fokus";
 
 interface LembarBawahProps {
   judul: string;
@@ -14,32 +15,41 @@ export function LembarBawah({ judul, keterangan, onTutup, children }: LembarBawa
   const lembar = useRef<HTMLDivElement>(null);
   const tutup = useRef(onTutup);
   tutup.current = onTutup;
+  // Dicatat saat render, sebelum autoFocus di dalam lembar berjalan.
+  const [sebelumnya] = useState(() => document.activeElement);
 
   useEffect(() => {
-    const sebelumnya = document.activeElement;
-    if (!lembar.current?.contains(sebelumnya)) lembar.current?.focus();
+    if (!lembar.current?.contains(document.activeElement)) lembar.current?.focus();
     const tombol = (e: KeyboardEvent) => e.key === "Escape" && tutup.current();
     document.addEventListener("keydown", tombol);
     return () => {
       document.removeEventListener("keydown", tombol);
       // Tunggu sampai layar di belakang bisa ditekan lagi.
-      if (sebelumnya instanceof HTMLElement) requestAnimationFrame(() => sebelumnya.isConnected && sebelumnya.focus());
+      requestAnimationFrame(() => {
+        if (sebelumnya instanceof HTMLElement) sebelumnya.focus();
+        fokusKeJudul(); // Tombol pembukanya bisa sudah hilang, mis. barangnya baru saja dihapus.
+      });
     };
-  }, []);
+  }, [sebelumnya]);
 
   return (
-    <div className="absolute inset-0 flex flex-col items-start bg-[#14211b99]">
-      <div className="w-full grow cursor-pointer" onClick={onTutup} />
+    <div className="absolute inset-0 flex animate-muncul flex-col items-start bg-tirai">
+      <div className="w-full grow" onClick={onTutup} />
       <div
         ref={lembar}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
+        aria-describedby={keterangan ? `${id}-ket` : undefined}
         tabIndex={-1}
-        className="flex max-h-full w-full flex-none flex-col items-start gap-3 overflow-y-auto rounded-t-3xl bg-kartu px-5 pt-7 pb-[max(28px,var(--aman-bawah))] outline-none"
+        className="flex max-h-full w-full flex-none animate-lembar flex-col items-start gap-3 overflow-y-auto rounded-t-3xl border-t border-garis bg-lembar px-tepi pt-6 pb-[max(20px,var(--aman-bawah))] outline-none"
       >
-        <h2 id={id} className="text-judul font-judul text-teks">{judul}</h2>
-        {keterangan ? <p className="text-isi font-isi text-teks-kedua">{keterangan}</p> : null}
+        <h2 id={id} className="text-judul text-teks">{judul}</h2>
+        {keterangan ? (
+          <p id={`${id}-ket`} className="-mt-1 mb-2 text-isi text-teks-kedua">
+            {keterangan}
+          </p>
+        ) : null}
         {children}
       </div>
     </div>

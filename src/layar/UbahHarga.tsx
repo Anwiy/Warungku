@@ -9,8 +9,11 @@ import { flags } from "@/flags";
 import { angka, bacaJumlah, bacaRupiah, bacaSatuan, labelSatuan, rupiah, tanggalPendek } from "@/logika/format";
 import { satuanUtama } from "@/logika/keranjang";
 import type { Barang, Satuan } from "@/logika/tipe";
+import { BARIS, Daftar } from "@/ui/components/Baris";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
-import { TombolJumlah } from "@/ui/components/TombolJumlah";
+import { TombolIkon } from "@/ui/components/TombolIkon";
+import { twClassNames } from "@/ui/utils";
 
 /** 08: harga tiap satuan, dan stok kalau mau diisi. */
 export function UbahHarga() {
@@ -130,42 +133,59 @@ function Isi({ barang }: { barang: Barang }) {
       onKembali={kembali}
       bawah={
         <>
-          {pesan ? <p role="alert" className="text-isi font-isi text-habis">{pesan}</p> : null}
+          {pesan ? <p role="alert" className="text-isi text-habis-teks">{pesan}</p> : null}
           <Tombol disabled={menyimpan || luring} onClick={() => void simpan()}>Simpan</Tombol>
         </>
       }
       lembar={lembar()}
+      classIsi="gap-7 pendek:gap-6"
     >
-      <div className="flex w-full flex-none flex-col items-start gap-2">
-        <div className="flex w-full items-center gap-2">
-          <h2 className="grow basis-0 text-isi-tebal font-isi-tebal text-teks">Harga jual</h2>
-          <span className="text-isi font-isi text-teks-kedua">Diubah {tanggalPendek(barang.hargaDiubah)}</span>
+      <section className="flex w-full flex-none flex-col">
+        <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="text-isi-tebal text-teks">Harga jual</h2>
+          <span className="text-isi text-teks-kedua">Diubah {tanggalPendek(barang.hargaDiubah)}</span>
         </div>
-        {satuan.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className="flex h-[62px] w-full flex-none cursor-pointer items-center gap-3 rounded-besar border border-solid border-garis bg-kartu px-4 text-left transition-all duration-150 active:scale-95 active:bg-utama-muda"
-            onClick={() => setTerbuka({ jenis: "harga", satuanId: s.id })}
-          >
-            <span className="min-w-0 grow basis-0 truncate text-isi-tebal font-isi-tebal text-teks">{labelSatuan(s)}</span>
-            <span className="text-harga font-harga text-teks">{rupiah(s.harga)}</span>
-            <Ikon nama="ubah" className="h-6 w-6 text-utama" />
-            <span className="sr-only">Ubah</span>
-          </button>
-        ))}
-        <Tombol tipe="kedua" onClick={() => setTerbuka({ jenis: "satuan" })}>
+        <Daftar>
+          {satuan.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={twClassNames(BARIS, "min-h-21 flex-wrap gap-x-3 gap-y-0 py-2")}
+              onClick={() => setTerbuka({ jenis: "harga", satuanId: s.id })}
+            >
+              <span className="text-isi-tebal text-teks">{labelSatuan(s)}</span>
+              {/* Kalau tidak muat di samping satuannya, harga dan Ubah turun bersama. */}
+              <span className="ml-auto flex flex-none items-center gap-3">
+                <span className="flex flex-col items-end">
+                  <Rupiah n={s.harga} ukuran="harga" className="text-teks sempit:text-angka-baris" />
+                  {barang.satuan.find((x) => x.id === s.id)?.harga === s.harga ? null : (
+                    <span className="text-label text-sedikit-teks">Belum disimpan</span>
+                  )}
+                </span>
+                <span className="flex min-h-12 items-center gap-1.5 rounded-kecil border border-garis bg-angkat px-3 text-label text-teks sempit:px-2.5">
+                  <Ikon nama="ubah" className="h-5 w-5" />
+                  Ubah
+                </span>
+              </span>
+            </button>
+          ))}
+        </Daftar>
+        <Tombol tipe="kedua" className="mt-2" onClick={() => setTerbuka({ jenis: "satuan" })}>
+          <Ikon nama="tambah" />
           Tambah satuan lain
         </Tombol>
-      </div>
+      </section>
       {flags.stok ? (
-        <div className="flex w-full flex-none flex-col items-start gap-3 rounded-besar bg-kartu px-4 py-4">
-          <h2 className="text-isi-tebal font-isi-tebal text-teks">Sisa stok ({satuanStok})</h2>
-          <p className="text-isi font-isi text-teks-kedua">Boleh dikosongkan</p>
+        <section className="flex w-full flex-none flex-col gap-3">
+          <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="text-isi-tebal text-teks">Sisa stok ({satuanStok})</h2>
+            <p className="text-isi text-teks-kedua">Boleh dikosongkan</p>
+          </div>
           <div className="flex w-full items-center gap-3">
-            <TombolJumlah
-              jenis="kurang"
+            <TombolIkon
+              ikon="kurang"
               aria-label="Kurangi stok"
+              className="h-16 w-16 rounded-sedang"
               onClick={() => {
                 if (stokTampil === null) return;
                 setStokBaru(stokTampil === 0 ? null : Math.max(0, stokTampil - 1));
@@ -174,22 +194,23 @@ function Isi({ barang }: { barang: Barang }) {
             <button
               type="button"
               aria-label={stokTampil === null ? "Stok belum diisi, ketik jumlah" : `Stok ${angka(stokTampil)}, ketik jumlah`}
-              className="flex h-14 min-w-0 grow basis-0 cursor-pointer items-center justify-center rounded-sedang border border-solid border-garis transition-all duration-150 active:scale-95 active:bg-utama-muda"
+              className="tekan flex min-h-16 min-w-0 grow basis-0 items-center justify-center rounded-sedang border-2 border-batas bg-menu px-2 text-center active:bg-kartu"
               onClick={() => setTerbuka({ jenis: "stok" })}
             >
               {stokTampil === null ? (
-                <span className="text-isi-tebal font-isi-tebal text-teks-kedua">Belum diisi</span>
+                <span className="text-isi text-teks-kedua">Belum diisi</span>
               ) : (
-                <span className="text-harga font-harga text-teks">{angka(stokTampil)}</span>
+                <span className="font-angka text-angka-baris font-semibold text-teks tabular-nums">{angka(stokTampil)}</span>
               )}
             </button>
-            <TombolJumlah
-              jenis="tambah"
+            <TombolIkon
+              ikon="tambah"
               aria-label="Tambah stok"
+              className="h-16 w-16 rounded-sedang"
               onClick={() => setStokBaru((stokTampil ?? 0) + 1)}
             />
           </div>
-        </div>
+        </section>
       ) : null}
     </Layar>
   );

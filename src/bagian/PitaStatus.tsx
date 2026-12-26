@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useState } from "react";
 import { useToko } from "@/data/Toko";
 import { waktuLalu } from "@/logika/format";
+import type { Kiriman } from "@/server/antrean";
 
 /** Layar juga dipakai sebelum masuk, saat datanya belum ada. Di sana pita ini tidak tampil. */
 export const DiDalamToko = createContext(false);
@@ -20,10 +21,7 @@ function Pita({ lengkap }: { lengkap: boolean }) {
   if (!daring) {
     kalimat.push("Tidak ada internet.");
     if (diperbarui) kalimat.push(`Harga diperbarui ${waktuLalu(diperbarui, sekarang)}.`);
-    if (menunggu.length) {
-      const apa = menunggu.every((k) => k.jenis === "jual") ? "penjualan" : "catatan";
-      kalimat.push(`${menunggu.length} ${apa} belum terkirim.`);
-    }
+    if (menunggu.length) kalimat.push(`${kalimatBelumTerkirim(menunggu)}.`);
   }
   const pertama = ditolak[0];
   if (pertama) kalimat.push(`${ditolak.length} catatan ditolak server: ${pertama.ditolak}`);
@@ -31,17 +29,23 @@ function Pita({ lengkap }: { lengkap: boolean }) {
   return (
     <>
       {penuh ? (
-        <p role="alert" className="mb-3 w-full flex-none bg-habis-muda px-5 py-2.5 text-label font-label text-habis">
+        <p role="alert" className="mb-3 w-full flex-none bg-habis-redup px-tepi py-2.5 text-label text-habis-teks">
           Memori HP penuh. Penjualan terakhir tidak tersimpan.
         </p>
       ) : null}
       {lengkap && kalimat.length ? (
-        <p role="status" className="mb-3 w-full flex-none bg-sedikit-muda px-5 py-2.5 text-label font-label text-teks">
+        <p role="status" className="mb-3 w-full flex-none bg-sedikit-redup px-tepi py-2.5 text-label text-sedikit-teks">
           {kalimat.join(" ")}
         </p>
       ) : null}
     </>
   );
+}
+
+/** "2 penjualan belum terkirim" */
+export function kalimatBelumTerkirim(menunggu: Kiriman[]): string {
+  const apa = menunggu.every((k) => k.jenis === "jual") ? "penjualan" : "catatan";
+  return `${menunggu.length} ${apa} belum terkirim`;
 }
 
 /** Jam yang bergerak sendiri, supaya "5 menit lalu" tidak berhenti. */

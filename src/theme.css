@@ -1,57 +1,180 @@
-/* Design tokens exported from Subframe (Tailwind v4). Copy into the app's main CSS after @import "tailwindcss". */
+/*
+  Warna, tulisan, dan sudut. Bawaannya gelap; [data-tema="terang"] di <html> menggantinya.
+  Arah rancangan: "uang dan struk". Meja gelap yang tenang, yang terang hanya uang dan kertas.
+  Tulisan biasa minimal 7:1 terhadap latarnya, angka besar dan ikon minimal 4,5:1.
+*/
 @theme {
-  /* Colors */
-  --color-latar: rgb(241 245 242);
-  --color-kartu: rgb(255 255 255);
-  --color-teks: rgb(20 33 27);
-  --color-teks-kedua: rgb(70 85 77);
-  --color-garis: rgb(188 201 193);
-  --color-utama: rgb(11 107 71);
-  --color-utama-tekan: rgb(8 81 54);
-  --color-utama-muda: rgb(219 239 228);
-  --color-hutang: rgb(160 58 0);
-  --color-hutang-tekan: rgb(122 44 0);
-  --color-hutang-muda: rgb(255 232 219);
-  --color-sedikit: rgb(110 68 0);
-  --color-sedikit-muda: rgb(255 237 184);
-  --color-habis: rgb(168 32 26);
-  --color-habis-tekan: rgb(127 23 18);
-  --color-habis-muda: rgb(251 225 223);
+  --color-*: initial;
+  --color-white: #ffffff;
 
-  /* Text styles */
-  --text-angka-besar: 40px;
-  --text-angka-besar--font-weight: 700;
-  --text-angka-besar--line-height: 46px;
-  --text-angka-sedang: 32px;
-  --text-angka-sedang--font-weight: 700;
-  --text-angka-sedang--line-height: 38px;
-  --text-judul: 28px;
-  --text-judul--font-weight: 700;
-  --text-judul--line-height: 34px;
-  --text-harga: 24px;
-  --text-harga--font-weight: 700;
-  --text-harga--line-height: 30px;
-  --text-isi-tebal: 20px;
+  /* Permukaan */
+  --color-latar: #131415;
+  --color-menu: #0b0c0d; /* menu bawah, bagian tombol utama, kolom isian */
+  --color-kartu: #1c1e20; /* alas pilihan berjajar */
+  --color-lembar: #1c1e20; /* lembar dari bawah layar */
+  --color-angkat: #292b2e; /* tombol kedua */
+  --color-angkat-tekan: #35383c;
+  --color-garis: #303336;
+  --color-batas: #75797f; /* pinggir kolom isian */
+  --color-tirai: rgb(0 0 0 / 0.64);
+
+  /* Tulisan */
+  --color-teks: #f2f2ef;
+  --color-teks-kedua: #b8babe;
+
+  /* Hijau: tindakan utama */
+  --color-utama: #36b780;
+  --color-utama-tekan: #2a9d6c;
+  --color-di-utama: #04110a;
+  --color-utama-teks: #5fd3a0;
+  --color-utama-redup: #173527;
+
+  /* Oranye: hutang */
+  --color-hutang: #f29a5b;
+  --color-hutang-tekan: #d98345;
+  --color-di-hutang: #1f0d00;
+  --color-hutang-teks: #ffa669;
+  --color-hutang-redup: #3a2212;
+
+  /* Merah: hapus, batal, habis */
+  --color-habis: #ab241b;
+  --color-habis-tekan: #8c1b14;
+  --color-di-habis: #ffffff;
+  --color-habis-teks: #ff9b91;
+  --color-habis-redup: #3b1a17;
+
+  /* Kuning: stok sedikit, pemberitahuan */
+  --color-sedikit-teks: #f2c14e;
+  --color-sedikit-redup: #33290f;
+
+  /* Yang sedang dipilih */
+  --color-pilih: #ecebe6;
+  --color-di-pilih: #161718;
+
+  --color-tumpuk: #747671; /* tumpukan bulan lalu di Laporan */
+  --color-kertas: #ecebe6;
+
+  /* Uang */
+  --color-uang-100: #b22f49;
+  --color-uang-50: #2559a8;
+  --color-uang-20: #3b7a3a;
+  --color-uang-10: #6a4793;
+  --color-uang-5: #cf9434;
+  --color-uang-2: #a4a8ac;
+  --color-uang-1: #b3b84f;
+  --color-koin: #c9cbc8;
+
+  /* Tulisan: ukuran ikut "Ukuran tulisan" di Setelan. */
+  --text-judul: calc(28px * var(--skala-angka));
+  --text-judul--line-height: 1.15;
+  --text-judul--font-weight: 600;
+  --text-isi-tebal: calc(20px * var(--skala));
+  --text-isi-tebal--line-height: 1.25;
   --text-isi-tebal--font-weight: 600;
-  --text-isi-tebal--line-height: 26px;
-  --text-isi: 18px;
-  --text-isi--font-weight: 400;
-  --text-isi--line-height: 24px;
-  --text-label: 16px;
+  --text-isi: calc(18px * var(--skala));
+  --text-isi--line-height: 1.35;
+  --text-isi--font-weight: 500;
+  --text-label: calc(16px * var(--skala));
+  --text-label--line-height: 1.25;
   --text-label--font-weight: 600;
-  --text-label--line-height: 20px;
 
-  /* Font families */
-  --font-angka-besar: Figtree;
-  --font-angka-sedang: Figtree;
-  --font-judul: Figtree;
-  --font-harga: Figtree;
-  --font-isi-tebal: Figtree;
-  --font-isi: Figtree;
-  --font-label: Figtree;
+  /* Angka uang, dipakai lewat <Rupiah>. */
+  --text-angka-raksasa: calc(88px * var(--skala-angka));
+  --text-angka-raksasa--line-height: 0.96;
+  --text-angka-besar: calc(64px * var(--skala-angka));
+  --text-angka-besar--line-height: 1;
+  --text-angka-total: calc(56px * var(--skala-angka));
+  --text-angka-total--line-height: 1;
+  --text-angka-harga: calc(40px * var(--skala-angka));
+  --text-angka-harga--line-height: 1.1;
+  --text-angka-baris: calc(36px * var(--skala-angka));
+  --text-angka-baris--line-height: 1.1;
+  --text-angka-kecil: calc(24px * var(--skala-angka));
+  --text-angka-kecil--line-height: 1.17;
 
-  /* Corners */
-  --radius-kecil: 8px;
+  --font-sans: Figtree, sans-serif;
+  --font-angka: "Barlow Condensed", Figtree, sans-serif;
+
+  /* Sudut */
+  --radius-uang: 6px;
+  --radius-kecil: 12px;
   --radius-sedang: 14px;
   --radius-besar: 16px;
+
+  /* Jarak tepi layar: px-tepi */
+  --spacing-tepi: 20px;
+
+  --ease-halus: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-naik: naik 360ms var(--ease-halus) backwards;
+  --animate-muncul: muncul 200ms ease-out backwards;
+  --animate-lembar: lembar 320ms var(--ease-halus) backwards;
+
+  @keyframes naik {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes muncul {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes lembar {
+    from {
+      translate: 0 100%;
+    }
+  }
+}
+
+:root {
+  --skala: 1;
+  --skala-angka: 1;
+  color-scheme: dark;
+}
+[data-teks="besar"] {
+  --skala: 1.2;
+  --skala-angka: 1.1;
+}
+
+[data-tema="terang"] {
+  color-scheme: light;
+  --color-latar: #eceeec;
+  --color-menu: #fafbfa;
+  --color-kartu: #dadedb;
+  --color-lembar: #fafbfa;
+  --color-angkat: #ffffff;
+  --color-angkat-tekan: #dfe3e0;
+  --color-garis: #c3c9c5;
+  --color-batas: #66706a;
+  --color-tirai: rgb(16 20 18 / 0.5);
+  --color-teks: #16191a;
+  --color-teks-kedua: #383f3b;
+  --color-utama: #0a6443;
+  --color-utama-tekan: #084d34;
+  --color-di-utama: #ffffff;
+  --color-utama-teks: #064c36;
+  --color-utama-redup: #c6e3d4;
+  --color-hutang: #f2a468;
+  --color-hutang-tekan: #df8d4e;
+  --color-di-hutang: #1f0d00;
+  --color-hutang-teks: #7a2d00;
+  --color-hutang-redup: #f8dac4;
+  --color-habis: #8f170e;
+  --color-habis-tekan: #701009;
+  --color-di-habis: #ffffff;
+  --color-habis-teks: #8f170e;
+  --color-habis-redup: #f9e1de;
+  --color-sedikit-teks: #563700;
+  --color-sedikit-redup: #f7e3ad;
+  --color-pilih: #1c1f20;
+  --color-di-pilih: #f7f8f7;
+  --color-tumpuk: #7d8681;
+  --color-kertas: #ffffff;
+}
+
+@media (max-width: 379px) {
+  :root {
+    --spacing-tepi: 16px;
+  }
 }

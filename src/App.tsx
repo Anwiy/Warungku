@@ -1,4 +1,6 @@
-import { Navigate, Route, Routes } from "react-router";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router";
+import { fokusKeJudul } from "./bagian/fokus";
 import { flags } from "./flags";
 import { Asisten } from "./layar/Asisten";
 import { AsistenDengar } from "./layar/AsistenDengar";
@@ -20,9 +22,13 @@ import { Laporan } from "./layar/Laporan";
 import { NamaBaru } from "./layar/NamaBaru";
 import { PilihJumlah } from "./layar/PilihJumlah";
 import { Selesai } from "./layar/Selesai";
+import { Setelan } from "./layar/Setelan";
 import { UbahHarga } from "./layar/UbahHarga";
 
 export function App() {
+  const { pathname } = useLocation();
+  useEffect(fokusKeJudul, [pathname]);
+
   return (
     <Routes>
       <Route path="/" element={<Jual />} />
@@ -36,6 +42,7 @@ export function App() {
       <Route path="/harga" element={<Harga />} />
       <Route path="/harga/baru" element={<BarangBaru />} />
       <Route path="/harga/:id" element={<UbahHarga />} />
+      <Route path="/setelan" element={<Setelan />} />
       <Route path="/hp" element={<HpTersambung />} />
       <Route path="/hp/kode" element={<KodeHp />} />
       <Route path="/hutang" element={<Hutang />} />

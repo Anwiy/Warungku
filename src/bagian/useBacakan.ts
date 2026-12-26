@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { setelanKini } from "@/data/setelan";
+import { LAJU_SUARA } from "@/logika/setelan";
 
 const mesin = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
 const bahasaIndonesia = (v: SpeechSynthesisVoice) => /^(id|in)([-_]|$)/i.test(v.lang);
@@ -32,7 +34,7 @@ export function useBacakan(kalimat: string) {
     if (daftar.length && !suara) return;
     const u = new SpeechSynthesisUtterance(kalimat);
     u.lang = "id-ID";
-    u.rate = 0.9;
+    u.rate = LAJU_SUARA[setelanKini().suara];
     if (suara) u.voice = suara;
     u.onend = () => {
       if (ucapan.current !== u) return;

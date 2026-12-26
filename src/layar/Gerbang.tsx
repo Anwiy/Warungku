@@ -6,7 +6,7 @@ import { DiDalamToko } from "@/bagian/PitaStatus";
 import { lupakanServer } from "@/data/simpanan";
 import { PenyediaToko, PenyediaTokoServer } from "@/data/Toko";
 import { buatApi, GalatServer, PESAN_LURING, type Api, type Sesi } from "@/server/api";
-import { supabase } from "@/server/klien";
+import { KUNCI_MASUK, supabase } from "@/server/klien";
 import { Tombol } from "@/ui/components/Tombol";
 import { MasukkanKode } from "./MasukkanKode";
 import { Masuk } from "./Masuk";
@@ -40,7 +40,7 @@ function gagalGoogle(): string | undefined {
 }
 
 type Keadaan =
-  | { jenis: "memuat" }
+  | { jenis: "memuat"; keluar?: boolean }
   | { jenis: "gagal"; pesan: string }
   | { jenis: "masuk"; pesan?: string }
   | { jenis: "kode" }
@@ -80,10 +80,15 @@ function GerbangServer({ api }: { api: Api }) {
 
   const keluar = useCallback(async (pesan?: string) => {
     // Tutup aplikasinya dulu, supaya tidak ada yang menyimpan lagi data yang dilupakan.
-    setKeadaan({ jenis: "memuat" });
+    setKeadaan({ jenis: "memuat", keluar: true });
     const sesi = sesiTersimpan();
     localStorage.removeItem(KUNCI_SESI);
-    await supabase?.auth.signOut({ scope: "local" });
+    // Tanpa internet Supabase bisa mencoba puluhan detik. Keluar dari HP ini tidak menunggunya.
+    await Promise.race([
+      supabase?.auth.signOut({ scope: "local" }),
+      new Promise((selesai) => setTimeout(selesai, 3_000)),
+    ]);
+    localStorage.removeItem(KUNCI_MASUK);
     // Antrean sengaja tidak dihapus: terkirim kalau HP ini disambungkan lagi ke warung yang sama.
     if (sesi) lupakanServer(localStorage, sesi.warung.id);
     history.replaceState(null, "", "/");
@@ -129,17 +134,19 @@ function GerbangServer({ api }: { api: Api }) {
       return <NamaWarung api={api} onKembali={() => void keluar()} onMasuk={buka} />;
     case "gagal":
       return (
-        <Tengah bawah={<Tombol onClick={() => void periksa()}>Coba lagi</Tombol>}>{keadaan.pesan}</Tengah>
+        <Pesan bawah={<Tombol onClick={() => void periksa()}>Coba lagi</Tombol>}>{keadaan.pesan}</Pesan>
       );
     case "memuat":
-      return <Tengah>Membuka aplikasi…</Tengah>;
+      return <Pesan>{keadaan.keluar ? "Sedang keluar…" : "Membuka aplikasi…"}</Pesan>;
   }
 }
 
-function Tengah({ children, bawah }: { children: ReactNode; bawah?: ReactNode }) {
+function Pesan({ children, bawah }: { children: ReactNode; bawah?: ReactNode }) {
   return (
-    <Layar classIsi="items-center justify-center-safe" bawah={bawah}>
-      <p role="status" className="text-center text-isi-tebal font-isi-tebal text-teks">{children}</p>
+    <Layar classIsi={bawah ? "justify-end pb-7" : "justify-end pb-[calc(28px+var(--aman-bawah))]"} bawah={bawah}>
+      <div role="status">
+        <h1 className="text-judul text-teks">{children}</h1>
+      </div>
     </Layar>
   );
 }

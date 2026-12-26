@@ -3,11 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#f1f5f2" />
+    <meta name="theme-color" content="#131415" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="apple-mobile-web-app-title" content="Warung" />
     <link rel="icon" type="image/png" href="/ikon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Aplikasi Warung</title>
+    <script>
+      // Sebelum apa pun tampil, supaya tema terang tidak berkedip gelap. Lanjutannya di src/data/setelan.ts.
+      try {
+        var s = JSON.parse(localStorage.getItem("warung-setelan")) || {};
+        var terang = s.tema === "terang" || (s.tema === "ikut" && matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.dataset.tema = terang ? "terang" : "gelap";
+        if (terang) document.querySelector("meta[name=theme-color]").content = "#eceeec";
+        if (s.teks === "besar") document.documentElement.dataset.teks = "besar";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

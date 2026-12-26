@@ -2,17 +2,22 @@ import { useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Layar, useKembali } from "@/bagian/Layar";
 import { useToko } from "@/data/Toko";
-import { rupiah } from "@/logika/format";
 import { total } from "@/logika/keranjang";
 import { NAMA_CARA } from "@/logika/pembayaran";
 import type { CaraJual, Pelanggan } from "@/logika/tipe";
-import { CaraBayar } from "@/ui/components/CaraBayar";
+import { Deret, type PilihanDeret } from "@/ui/components/Pilihan";
+import { BarisRupiah } from "@/ui/components/Rupiah";
 
-const CARA: { jenis: CaraJual; ke: string }[] = [
-  { jenis: "cash", ke: "/bayar" },
-  { jenis: "qris", ke: "/bayar/qris" },
-  { jenis: "hutang", ke: "/bayar/hutang" },
-];
+const CARA = [
+  { nilai: "cash", label: NAMA_CARA.cash, ikon: "cash" },
+  { nilai: "qris", label: NAMA_CARA.qris, ikon: "qris" },
+  { nilai: "hutang", label: NAMA_CARA.hutang, ikon: "hutang" },
+] as const satisfies PilihanDeret<CaraJual>[];
+
+/** Membayar hutang tidak bisa dengan hutang. */
+export const CARA_TERIMA = [CARA[0], CARA[1]] as const;
+
+const ALAMAT: Record<CaraJual, string> = { cash: "/bayar", qris: "/bayar/qris", hutang: "/bayar/hutang" };
 
 /** Total saat layar dibuka, supaya tidak berkedip jadi Rp0 sesudah penjualan disimpan. */
 export function useTotalBelanja(): number {
@@ -33,7 +38,7 @@ export function usePembeliDibawa(): Pelanggan | null {
 export function PesanPenuh() {
   const { server } = useToko();
   return server?.penuh ? (
-    <p role="alert" className="w-full text-isi font-isi text-habis">
+    <p role="alert" className="w-full text-isi text-habis-teks">
       Belum tersimpan, memori HP penuh. Hapus beberapa foto atau aplikasi, lalu coba lagi.
     </p>
   ) : null;
@@ -41,7 +46,7 @@ export function PesanPenuh() {
 
 /** Nama panjang dipotong supaya tombolnya tetap muat. */
 export function TeksCatatHutang({ nama }: { nama: string }) {
-  return <span className="block max-w-[min(310px,calc(100vw-80px))] truncate">{`Catat hutang ${nama}`.trim()}</span>;
+  return <span className="min-w-0 truncate">{`Catat hutang ${nama}`.trim()}</span>;
 }
 
 interface KerangkaBayarProps {
@@ -65,7 +70,7 @@ export function KerangkaBayar({ cara, jumlah, pembeli, children, bawah, kanan, s
       judul="Bayar"
       onKembali={kembali}
       kanan={kanan}
-      classIsi="gap-3.5 pendek:gap-2.5"
+      classIsi="gap-5 pendek:gap-3"
       suara={suara}
       bawah={
         <>
@@ -75,31 +80,46 @@ export function KerangkaBayar({ cara, jumlah, pembeli, children, bawah, kanan, s
       }
       lembar={lembar}
     >
-      <div className="flex w-full flex-none items-center gap-3">
-        <span className="grow basis-0 text-isi-tebal font-isi-tebal text-teks">Total belanja</span>
-        <span className="text-angka-besar font-angka-besar text-teks">{rupiah(jumlah)}</span>
-      </div>
-      <h2 className="text-isi-tebal font-isi-tebal text-teks">Bayar pakai apa?</h2>
-      <div className="flex w-full flex-none items-center gap-2.5">
-        {CARA.map((c) => (
-          <CaraBayar
-            key={c.jenis}
-            label={NAMA_CARA[c.jenis]}
-            jenis={c.jenis}
-            keadaan={c.jenis !== cara ? "biasa" : cara === "hutang" ? "dipilih-hutang" : "dipilih"}
-            onClick={() => c.jenis !== cara && void pindah(c.ke, { replace: true, state: { pembeli } satisfies StatusBayar })}
-          />
-        ))}
-      </div>
+      <BarisRupiah label="Total belanja" n={jumlah} />
+      <BagianBayar judul="Bayar pakai apa?">
+        <Deret
+          label="Bayar pakai apa?"
+          pilihan={CARA}
+          nilai={cara}
+          warna={cara === "hutang" ? "hutang" : "biasa"}
+          onPilih={(c) => void pindah(ALAMAT[c], { replace: true, state: { pembeli } satisfies StatusBayar })}
+        />
+      </BagianBayar>
       {children}
     </Layar>
+  );
+}
+
+/** Satu pertanyaan dan jawabannya. */
+export function BagianBayar({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <section className="flex w-full flex-none flex-col gap-2">
+      <h2 className="text-isi-tebal text-teks">{judul}</h2>
+      {children}
+    </section>
   );
 }
 
 export function BelumAdaBelanja({ judul, onKembali }: { judul: string; onKembali: () => void }) {
   return (
     <Layar judul={judul} onKembali={onKembali}>
-      <p className="text-isi-tebal font-isi-tebal text-teks">Keranjang masih kosong.</p>
+      <KertasKosong />
     </Layar>
+  );
+}
+
+/** Struk yang belum ada isinya. */
+export function KertasKosong() {
+  return (
+    <div className="kertas flex w-full flex-none flex-col divide-y-2 divide-dashed divide-garis px-4 py-2">
+      <p className="py-5 text-isi-tebal text-teks">Keranjang masih kosong.</p>
+      <div className="h-16" />
+      <div className="h-16" />
+    </div>
   );
 }

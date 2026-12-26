@@ -29,7 +29,7 @@ export function AsistenDengar() {
     <Layar
       judul="Asisten"
       onKembali={kembali}
-      classIsi="items-center justify-center-safe gap-6 pb-0 pendek:gap-4"
+      classIsi="gap-6 pt-3 pendek:gap-4"
       bawah={
         <>
           <Tombol onClick={selesai}>Selesai bicara</Tombol>
@@ -39,15 +39,20 @@ export function AsistenDengar() {
         </>
       }
     >
-      <div className="flex h-44 w-44 flex-none items-center justify-center rounded-full bg-utama-muda pendek:h-28 pendek:w-28">
-        <div className="flex h-28 w-28 flex-none items-center justify-center rounded-full bg-utama pendek:h-20 pendek:w-20">
-          <Ikon nama="mikrofon" className="h-14 w-14 text-kartu pendek:h-10 pendek:w-10" />
-        </div>
-      </div>
-      <p className="text-judul font-judul text-teks">Silakan bicara</p>
-      <div role="status" className="flex w-full flex-none flex-col items-start gap-1 rounded-besar bg-kartu px-4 py-4">
-        <span className="text-isi font-isi text-teks-kedua">Yang saya dengar:</span>
-        <span className="text-isi-tebal font-isi-tebal text-teks">{CONTOH_SUARA}</span>
+      <p className="flex w-full flex-none items-center gap-3 border-b border-garis pb-6 text-judul text-utama-teks pendek:pb-4">
+        <Ikon nama="mikrofon" className="-ml-1.5 h-10 w-10" />
+        Silakan bicara
+      </p>
+      <div role="status" className="flex w-full flex-none flex-col gap-2">
+        <span className="text-isi text-teks-kedua">Yang saya dengar:</span>
+        <span className="block text-angka-baris font-semibold tracking-[-0.01em] text-balance text-teks">
+          {CONTOH_SUARA}
+          {/* Garis tulis: masih mencatat, belum selesai. */}
+          <span
+            aria-hidden="true"
+            className="ml-1.5 inline-block h-[0.85em] w-[3px] translate-y-[0.1em] animate-[muncul_600ms_steps(2,jump-none)_infinite_alternate] bg-utama-teks"
+          />
+        </span>
       </div>
     </Layar>
   );

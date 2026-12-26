@@ -3,7 +3,7 @@
 @source not "../design";
 @source not "../docs";
 
-/* Layar kecil: rancangan dibuat untuk 390×844, tapi harus muat di 360×640. */
+/* Setiap layar harus muat di 390×844 dan 360×640. */
 @custom-variant sempit (@media (max-width: 379px));
 @custom-variant pendek (@media (max-height: 720px));
 
@@ -23,10 +23,19 @@
     margin: 0;
     background: var(--color-latar);
     color: var(--color-teks);
-    font-family: Figtree, sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+    color: inherit;
+  }
+  button:disabled {
+    cursor: default;
   }
   :focus-visible {
     outline: 3px solid var(--color-teks);
@@ -41,12 +50,99 @@
   }
 }
 
+/* Sentuhan yang sama untuk semua yang bisa ditekan: mengecil sedikit, warnanya diatur dengan active:. */
+@utility tekan {
+  transition-property: background-color, border-color, color, scale, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-halus);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.98;
+  }
+}
+
+/* "Rp" lebih kecil dari angkanya, tapi tidak pernah di bawah 16px. */
+@utility rp {
+  margin-right: 0.08em;
+  font-size: max(16px, 0.62em);
+  font-weight: 500;
+}
+
+/*
+  Kertas selalu terang, di kedua tema: warnanya ditetapkan ulang untuk semua yang ada di atasnya.
+  Pinggirnya bergerigi seperti struk yang disobek.
+*/
+.kertas {
+  --color-latar: var(--color-kertas);
+  --color-angkat: #dbdad3;
+  --color-angkat-tekan: #c9c8c0;
+  --color-garis: #b9b8b0;
+  --color-teks: #161718;
+  --color-teks-kedua: #3e403d;
+  --color-utama: #0a6443;
+  --color-utama-tekan: #084d34;
+  --color-di-utama: #ffffff;
+  --color-utama-teks: #085538;
+  --color-habis-teks: #8f170e;
+  --color-hutang-teks: #7a2d00;
+  --color-pilih: #161718;
+  --color-di-pilih: #f2f2ef;
+  position: relative;
+  isolation: isolate;
+  color: var(--color-teks);
+}
+/* Garis fokusnya jatuh di luar kertas, jadi harus terlihat di atas latar. */
+.kertas:focus-visible {
+  outline-color: var(--color-batas);
+}
+/* Judul dan lembar hanya difokus untuk pembaca layar. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+.kertas::before {
+  --atas: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg);
+  --bawah: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-kertas);
+  -webkit-mask: var(--atas) top / 10px 51% repeat-x, var(--bawah) bottom / 10px 51% repeat-x;
+  mask: var(--atas) top / 10px 51% repeat-x, var(--bawah) bottom / 10px 51% repeat-x;
+}
+/* Kertas yang masih keluar dari mesin: hanya pinggir atasnya yang bergerigi. */
+.kertas-keluar::before {
+  -webkit-mask: var(--atas) top / 10px 100% repeat-x;
+  mask: var(--atas) top / 10px 100% repeat-x;
+}
+/* Bon hutang. */
+.kertas-hutang {
+  --color-kertas: var(--color-hutang);
+  --color-teks: var(--color-di-hutang);
+  --color-teks-kedua: var(--color-di-hutang);
+}
+[data-tema="terang"] .kertas {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.14)) drop-shadow(0 6px 14px rgb(0 0 0 / 0.08));
+}
+
+/* Garis halus di pojok uang. */
+.uang::before {
+  content: "";
+  position: absolute;
+  top: -34px;
+  right: -26px;
+  width: 96px;
+  height: 96px;
+  opacity: var(--muda, 0.42);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-width='1.4'%3E%3Cellipse cx='60' cy='60' rx='57' ry='21'/%3E%3Cellipse cx='60' cy='60' rx='57' ry='21' transform='rotate(30 60 60)'/%3E%3Cellipse cx='60' cy='60' rx='57' ry='21' transform='rotate(60 60 60)'/%3E%3Cellipse cx='60' cy='60' rx='57' ry='21' transform='rotate(90 60 60)'/%3E%3Cellipse cx='60' cy='60' rx='57' ry='21' transform='rotate(120 60 60)'/%3E%3Cellipse cx='60' cy='60' rx='57' ry='21' transform='rotate(150 60 60)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     scale: none !important;
   }

@@ -18,6 +18,8 @@ export interface StatusServer {
   ditolak: Kiriman[];
   /** Catatan terakhir tidak bisa disimpan karena memori HP penuh. */
   penuh: boolean;
+  /** Keluar dari HP ini. Catatan yang belum terkirim tetap disimpan. */
+  keluar: () => void;
 }
 
 /** `server` null = memakai data contoh. */
@@ -65,7 +67,7 @@ interface PenyediaTokoServerProps {
   sesi: Sesi;
   api: Api;
   /** HP ini dicabut, atau masuknya sudah tidak berlaku. */
-  onKeluar: (pesan: string) => void;
+  onKeluar: (pesan?: string) => void;
   children: ReactNode;
 }
 
@@ -152,7 +154,7 @@ export function PenyediaTokoServer({ sesi, api, onKeluar, children }: PenyediaTo
   }, [api, antrean, ganti, warungId]);
 
   const toko = useMemo(
-    () => ({ ...isi.data, aksi, server: { sesi, api, ...status, diperbarui: isi.diperbarui, penuh } }),
+    () => ({ ...isi.data, aksi, server: { sesi, api, ...status, diperbarui: isi.diperbarui, penuh, keluar: () => keluar.current() } }),
     [isi, aksi, sesi, api, status, penuh],
   );
   return <Konteks value={toko}>{children}</Konteks>;

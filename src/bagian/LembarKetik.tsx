@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Tombol } from "@/ui/components/Tombol";
+import { twClassNames } from "@/ui/utils";
 import { KolomIsian } from "./KolomIsian";
 import { LembarBawah } from "./LembarBawah";
 
@@ -30,10 +31,17 @@ export function LembarKetik({ judul, keterangan, isian, tombol, periksa, hasil, 
   const terisi = nilai.every((n) => n.trim());
   const salah = periksa(nilai);
   const info = salah ? (terisi ? salah : null) : (hasil?.(nilai) ?? null);
+  // Pembaca layar menunggu ketikan berhenti; "Kurang Rp…" di setiap angka hanya membingungkan.
+  const [dibacakan, setDibacakan] = useState(info);
+  useEffect(() => {
+    const tunggu = setTimeout(() => setDibacakan(info), 600);
+    return () => clearTimeout(tunggu);
+  }, [info]);
+
   return (
     <LembarBawah judul={judul} keterangan={keterangan} onTutup={onTutup}>
       <form
-        className="flex w-full flex-col gap-3"
+        className="flex w-full flex-none flex-col gap-3 [&_label]:scroll-mb-40"
         onSubmit={(e) => {
           e.preventDefault();
           if (!salah) onSimpan(nilai);
@@ -47,15 +55,33 @@ export function LembarKetik({ judul, keterangan, isian, tombol, periksa, hasil, 
             placeholder={i.petunjuk}
             akhiran={i.akhiran}
             autoFocus={n === 0}
-            onFocus={(e) => e.currentTarget.select()}
+            onFocus={(e) => {
+              e.currentTarget.select();
+              // Isian pertama sudah di atas; yang berikutnya jangan tertutup tombol.
+              if (n > 0) e.currentTarget.closest("label")?.scrollIntoView({ block: "nearest" });
+            }}
             nilai={nilai[n] ?? ""}
             onUbah={(baru) => setNilai(nilai.map((lama, m) => (m === n ? baru : lama)))}
           />
         ))}
-        <p role="status" className={`min-h-6 text-isi font-isi ${salah ? "text-habis" : "text-teks"}`}>
-          {info}
-        </p>
-        <Tombol type="submit" disabled={!!salah}>{tombol}</Tombol>
+        {/*
+          Papan ketik menutup separuh layar, jadi alasan dan tombol simpan selalu menempel di bawah.
+          Tempat kalimatnya sudah disediakan, supaya isian tidak bergeser selagi diketik.
+        */}
+        <div className="sticky -bottom-5 -my-3 flex w-full flex-col gap-3 bg-lembar py-3">
+          <p role="status" className="sr-only">{dibacakan}</p>
+          <p
+            aria-hidden="true"
+            className={twClassNames(
+              "-mt-1 text-isi text-teks",
+              hasil ? "min-h-[1lh]" : "min-h-[2lh]",
+              salah ? "text-habis-teks" : hasil && "text-isi-tebal",
+            )}
+          >
+            {info}
+          </p>
+          <Tombol type="submit" disabled={!!salah}>{tombol}</Tombol>
+        </div>
         <Tombol tipe="kedua" onClick={onTutup}>Tidak jadi</Tombol>
       </form>
     </LembarBawah>

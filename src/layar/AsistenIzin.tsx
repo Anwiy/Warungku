@@ -10,6 +10,7 @@ import { kalimatIzin, type Usulan } from "@/logika/asisten";
 import { bacaRupiah, labelSatuan, namaSama, perSatuan, rupiah } from "@/logika/format";
 import { satuanUtama } from "@/logika/keranjang";
 import type { Barang } from "@/logika/tipe";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
 import { twClassNames } from "@/ui/utils";
 import type { StatusSudah } from "./AsistenSudah";
@@ -96,7 +97,8 @@ function Izin({ kalimat, usulan: awal }: StatusIzin) {
     <Layar
       judul="Asisten"
       onKembali={kembali}
-      classIsi="pendek:gap-1.5"
+      kanan={<TombolBacakan suara={suara} label="Dengar lagi" />}
+      classIsi="gap-5 pendek:gap-2 pendek:pb-3"
       suara={<KotakSuara suara={suara} />}
       lembar={
         perbaiki ? (
@@ -106,11 +108,11 @@ function Izin({ kalimat, usulan: awal }: StatusIzin) {
       bawah={
         <>
           {terlihat === false && !salah ? (
-            <p role="status" className="w-full text-center text-isi font-isi text-teks">
+            <p role="status" className="w-full text-center text-isi text-teks">
               Geser ke bawah untuk melihat semuanya.
             </p>
           ) : null}
-          {gagal ? <p role="alert" className="w-full text-center text-isi font-isi text-habis">{gagal}</p> : null}
+          {gagal ? <p role="alert" className="w-full text-center text-isi text-habis-teks">{gagal}</p> : null}
           <Tombol
             tipe={usulan.jenis === "hapus" ? "bahaya" : "utama"}
             disabled={!terlihat || salah !== null}
@@ -118,62 +120,58 @@ function Izin({ kalimat, usulan: awal }: StatusIzin) {
           >
             {YA[usulan.jenis]}
           </Tombol>
-          <Tombol tipe="kedua" onClick={kembali}>
-            Tidak jadi
-          </Tombol>
+          <div className="flex w-full gap-3 pendek:gap-2">
+            {usulan.jenis === "hapus" ? null : (
+              <Tombol tipe="kedua" className="w-auto grow basis-0 px-2" onClick={() => setPerbaiki(true)}>
+                Perbaiki dulu
+              </Tombol>
+            )}
+            <Tombol tipe="kedua" className="w-auto grow basis-0 px-2" onClick={kembali}>
+              Tidak jadi
+            </Tombol>
+          </div>
         </>
       }
     >
-      {/* Di layar pendek bagian obrolan mengecil, supaya kartu perubahan terlihat utuh. */}
-      <div
-        className={twClassNames("flex w-full flex-none flex-col items-end", suara.aktif && "pendek:hidden")}
-      >
-        <p className="max-w-[300px] rounded-besar bg-utama-muda px-4 py-3 text-isi-tebal font-isi-tebal text-teks pendek:py-1.5 pendek:text-label pendek:font-label">
-          {kalimat}
-        </p>
-      </div>
-      <div className="flex w-full flex-none flex-col items-start gap-3 rounded-besar bg-kartu px-4 py-4 pendek:flex-row pendek:items-center pendek:gap-2 pendek:px-3 pendek:py-2">
-        <p
-          role={salah ? "alert" : undefined}
-          className="text-isi-tebal font-isi-tebal text-teks pendek:min-w-0 pendek:grow pendek:basis-0 pendek:text-label pendek:font-label"
-        >
+      {/* Selagi dibacakan di layar pendek, bagian ini mengalah supaya usulannya tetap terlihat utuh. */}
+      <div className={twClassNames("flex w-full flex-none flex-col gap-1", suara.aktif && !salah && "pendek:hidden")}>
+        <p className="text-isi text-balance text-teks-kedua">“{kalimat}”</p>
+        <p role={salah ? "alert" : undefined} className={twClassNames("text-isi-tebal text-balance text-teks", salah && "text-habis-teks")}>
           {salah ?? TANYA[usulan.jenis]}
         </p>
-        <TombolBacakan suara={suara} label="Dengar lagi" />
       </div>
       <div
         className={twClassNames(
-          "relative flex w-full flex-none flex-col items-start gap-3 rounded-besar border-[3px] border-solid border-utama bg-kartu px-4 py-4 pendek:gap-1.5 pendek:py-2.5",
-          usulan.jenis === "hapus" && "border-habis",
+          "relative flex w-full flex-none flex-col gap-5 rounded-besar border border-garis bg-lembar px-5 pt-4 pb-5 pendek:gap-3 pendek:px-4 pendek:py-4",
+          // Tulisan besar di layar pendek: dirapatkan supaya semuanya terlihat tanpa menggeser.
+          "pendek:in-data-[teks=besar]:gap-2 pendek:in-data-[teks=besar]:px-3 pendek:in-data-[teks=besar]:py-3",
+          usulan.jenis === "hapus" && "bg-habis-redup",
         )}
       >
         <span ref={atas} aria-hidden="true" className="absolute top-0 left-0 h-px w-full" />
-        <IsiKartu usulan={usulan} barang={barang} />
+        <IsiUsulan usulan={usulan} barang={barang} />
         <span ref={bawah} aria-hidden="true" className="absolute bottom-0 left-0 h-px w-full" />
       </div>
-      {usulan.jenis === "hapus" ? null : (
-        <Tombol tipe="kedua" onClick={() => setPerbaiki(true)}>
-          Perbaiki dulu
-        </Tombol>
-      )}
     </Layar>
   );
 }
 
-function IsiKartu({ usulan, barang }: { usulan: Usulan; barang: Barang | undefined }) {
-  const keterangan = "min-w-0 grow basis-0 text-isi font-isi text-teks-kedua";
+/** Sejuta ke atas tidak muat sebesar itu di HP kecil. */
+const ukuranHarga = (n: number) => (n < 1_000_000 ? "besar" : "harga");
+
+function IsiUsulan({ usulan, barang }: { usulan: Usulan; barang: Barang | undefined }) {
+  const baris = "flex w-full flex-wrap items-baseline justify-between gap-x-3";
   if (usulan.jenis === "tambah") {
     return (
       <>
-        <span className="text-label font-label text-utama">Barang baru</span>
-        <span className="text-harga font-harga text-teks">{usulan.nama}</span>
-        <div className="flex w-full items-center gap-3">
-          <span className={keterangan}>Harga per {usulan.satuan}</span>
-          <span className="text-angka-sedang font-angka-sedang text-teks">{rupiah(usulan.harga)}</span>
+        <Kepala jenis="Barang baru" nama={usulan.nama} />
+        <div className="flex flex-col">
+          <span className="text-isi text-teks-kedua">Harga per {usulan.satuan}</span>
+          <Rupiah n={usulan.harga} ukuran={ukuranHarga(usulan.harga)} className="text-utama-teks" />
         </div>
-        <div className="flex w-full items-center gap-3">
-          <span className={keterangan}>Stok</span>
-          <span className="text-isi-tebal font-isi-tebal text-teks-kedua">Belum diisi</span>
+        <div className={twClassNames(baris, "border-t border-garis pt-3 text-isi pendek:pt-2")}>
+          <span className="text-teks-kedua">Stok</span>
+          <span className="text-teks">Belum diisi</span>
         </div>
       </>
     );
@@ -182,38 +180,56 @@ function IsiKartu({ usulan, barang }: { usulan: Usulan; barang: Barang | undefin
     const satuan = barang ? satuanUtama(barang) : null;
     return (
       <>
-        <span className="text-label font-label text-habis">Hapus barang</span>
-        <span className="text-harga font-harga text-teks">{barang?.nama}</span>
+        <Kepala jenis="Hapus barang" nama={barang?.nama} merah />
         {satuan ? (
-          <div className="flex w-full items-center gap-3">
-            <span className={keterangan}>Harga {perSatuan(satuan)}</span>
-            <span className="text-harga font-harga text-teks">{rupiah(satuan.harga)}</span>
+          <div className="flex flex-col">
+            <span className="text-isi text-teks-kedua">Harga {perSatuan(satuan)}</span>
+            <Rupiah n={satuan.harga} ukuran="harga" className="text-teks" />
           </div>
         ) : null}
-        <span className="text-isi font-isi text-teks-kedua">
-          Barang hilang dari daftar harga. Riwayat penjualannya tetap ada.
-        </span>
+        <p className="text-isi text-pretty text-teks">Barang hilang dari daftar harga. Riwayat penjualannya tetap ada.</p>
       </>
     );
   }
   const satuan = barang?.satuan.find((s) => s.id === usulan.satuanId);
   return (
     <>
-      <span className="text-label font-label text-utama">Ubah harga</span>
-      <span className="text-harga font-harga text-teks">
-        {barang?.nama}
-        {satuan ? `, ${labelSatuan(satuan)}` : ""}
-      </span>
-      <div className="flex w-full items-center gap-3">
-        <span className={keterangan}>Harga sekarang</span>
-        <span className="text-harga font-harga text-teks-kedua">{rupiah(satuan?.harga ?? usulan.lama)}</span>
+      <Kepala jenis="Ubah harga" nama={`${barang?.nama ?? usulan.sebutan}${satuan ? `, ${labelSatuan(satuan)}` : ""}`} />
+      <div className="flex flex-col gap-1 pendek:gap-0">
+        <div className={baris}>
+          <span className="text-isi text-teks-kedua">Harga sekarang</span>
+          {/* Garis coretnya digambar sendiri: line-through jatuh di bawah "Rp" yang lebih kecil. */}
+          <Rupiah
+            n={satuan?.harga ?? usulan.lama}
+            className="relative text-teks-kedua before:absolute before:-inset-x-1 before:top-[52%] before:h-0.5 before:bg-current"
+          />
+        </div>
+        <div className={baris}>
+          <span className="text-isi-tebal text-teks">Menjadi</span>
+          {/* Dengan tulisan besar, 56px pas sebaris dengan "Menjadi". */}
+          <Rupiah
+            n={usulan.baru}
+            ukuran={ukuranHarga(usulan.baru)}
+            className={twClassNames(
+              "ml-auto text-utama-teks",
+              usulan.baru < 1_000_000 && "in-data-[teks=besar]:text-angka-total",
+            )}
+          />
+        </div>
       </div>
-      <div className="flex w-full items-center gap-3">
-        <span className="min-w-0 grow basis-0 text-isi-tebal font-isi-tebal text-teks">Menjadi</span>
-        <span className="text-angka-sedang font-angka-sedang text-utama">{rupiah(usulan.baru)}</span>
-      </div>
-      <span className="text-isi font-isi text-teks-kedua">Harga satuan lain tidak berubah.</span>
+      <p className="text-isi text-teks-kedua pendek:in-data-[teks=besar]:text-label pendek:in-data-[teks=besar]:font-medium">
+        Harga satuan lain tidak berubah.
+      </p>
     </>
+  );
+}
+
+function Kepala({ jenis, nama, merah }: { jenis: string; nama: string | undefined; merah?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1 pendek:gap-0">
+      <span className={merah ? "text-label text-habis-teks" : "text-label text-utama-teks"}>{jenis}</span>
+      <span className="text-judul text-teks">{nama}</span>
+    </div>
   );
 }
 

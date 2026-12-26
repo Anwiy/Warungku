@@ -3,11 +3,13 @@ import { Navigate, useParams } from "react-router";
 import { Layar, useKembali } from "@/bagian/Layar";
 import { LembarKetik } from "@/bagian/LembarKetik";
 import { useToko } from "@/data/Toko";
-import { angka, bacaJumlah, labelSatuan, rupiah } from "@/logika/format";
+import { bacaJumlah, labelSatuan, rupiah } from "@/logika/format";
 import { hargaUntuk, satuanUtama } from "@/logika/keranjang";
 import type { Barang } from "@/logika/tipe";
+import { Pilihan } from "@/ui/components/Pilihan";
+import { BarisRupiah, Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
-import { TombolJumlah } from "@/ui/components/TombolJumlah";
+import { AturBanyak } from "@/ui/components/TombolIkon";
 import { twClassNames } from "@/ui/utils";
 
 /** Satuan yang bisa ditimbang atau ditakar, dan tulisan tombolnya. */
@@ -43,14 +45,17 @@ function Pilih({ barang }: { barang: Barang }) {
       judul={barang.nama}
       onKembali={kembali}
       bawah={
-        <Tombol
-          onClick={() => {
-            aksi.tambahKeranjang(barang, dipilih.jumlah, dipilih.nama, banyak);
-            kembali();
-          }}
-        >
-          Masukkan keranjang
-        </Tombol>
+        <>
+          <BarisRupiah label="Harganya" n={harga} />
+          <Tombol
+            onClick={() => {
+              aksi.tambahKeranjang(barang, dipilih.jumlah, dipilih.nama, banyak);
+              kembali();
+            }}
+          >
+            Masukkan keranjang
+          </Tombol>
+        </>
       }
       lembar={
         mengetik && takaran && ketik ? (
@@ -79,62 +84,43 @@ function Pilih({ barang }: { barang: Barang }) {
         ) : null
       }
     >
-      <h2 className="text-isi-tebal font-isi-tebal text-teks">Beli berapa?</h2>
-      <div className="grid w-full flex-none grid-cols-2 gap-3 pendek:gap-2">
+      <h2 className="text-isi-tebal text-teks">Beli berapa?</h2>
+      <div className="grid w-full flex-none grid-cols-2 gap-3">
         {barang.satuan.map((s) => (
-          <button
+          <Pilihan
             key={s.id}
-            type="button"
-            aria-pressed={cocok(s)}
+            dipilih={cocok(s)}
             onClick={() => setDipilih({ jumlah: s.jumlah, nama: s.nama })}
-            className={twClassNames(
-              "flex h-[92px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-besar border border-solid border-garis bg-kartu transition-all duration-150 active:scale-95 active:bg-utama-muda pendek:h-[72px]",
-              cocok(s) && "border-[3px] border-utama bg-utama-muda",
-            )}
+            className="min-h-24 flex-col gap-0 pendek:min-h-22"
           >
-            <span className="text-harga font-harga text-teks">{labelSatuan(s)}</span>
-            <span className={twClassNames("text-isi font-isi text-teks-kedua", cocok(s) && "text-teks")}>
-              {rupiah(s.harga)}
-            </span>
-          </button>
+            <span className="px-4">{labelSatuan(s)}</span>
+            <Rupiah n={s.harga} ukuran={s.harga < 1_000_000 ? "baris" : "kecil"} />
+          </Pilihan>
         ))}
-      </div>
-      {ketik ? (
-        <Tombol
-          tipe="kedua"
-          aria-pressed={diketik}
-          className={twClassNames("pendek:h-14", diketik && "border-[3px] bg-utama-muda")}
-          onClick={() => setMengetik(true)}
-        >
-          {diketik ? `${labelSatuan(dipilih)}, ketik lagi` : ketik.tombol}
-        </Tombol>
-      ) : null}
-      <div className="flex w-full flex-none items-center gap-3 rounded-besar bg-kartu px-4 py-4 pendek:py-2.5 sempit:gap-2">
-        <div className="flex min-w-0 grow basis-0 flex-col items-start">
-          <span className="text-isi-tebal font-isi-tebal text-teks">Jumlah</span>
-          <span className="text-isi font-isi text-teks-kedua">
-            {angka(banyak)} × {labelSatuan(dipilih)}
-          </span>
-        </div>
-        <div className="flex flex-none items-center gap-2">
-          <TombolJumlah
-            jenis="kurang"
-            aria-disabled={banyak === 1}
-            className={banyak === 1 ? "opacity-50" : undefined}
-            onClick={() => setBanyak((n) => Math.max(1, n - 1))}
-          />
-          <span
-            aria-live="polite"
-            className="w-16 flex-none text-center text-harga font-harga text-teks sempit:w-12"
+        {ketik ? (
+          <Pilihan
+            dipilih={diketik}
+            onClick={() => setMengetik(true)}
+            className={twClassNames("min-h-14 text-isi font-semibold", barang.satuan.length % 2 === 0 && "col-span-2")}
           >
-            {banyak}
-          </span>
-          <TombolJumlah jenis="tambah" onClick={() => setBanyak((n) => n + 1)} />
-        </div>
+            {diketik ? `${labelSatuan(dipilih)}, ketik lagi` : ketik.tombol}
+          </Pilihan>
+        ) : null}
       </div>
-      <div className="flex w-full flex-none flex-col items-start pt-2 pendek:flex-row pendek:items-center pendek:justify-between pendek:pt-0">
-        <span className="text-isi font-isi text-teks-kedua">Harganya</span>
-        <span className="text-angka-besar font-angka-besar text-teks">{rupiah(harga)}</span>
+      <div className="mt-3 flex w-full flex-none items-center gap-3 border-t border-garis pt-5 pendek:mt-0 pendek:pt-3">
+        <div className="flex min-w-0 grow basis-0 flex-col items-start">
+          <span className="text-isi-tebal text-teks">Jumlah</span>
+          <span className="text-isi text-teks-kedua">
+            {banyak} × {labelSatuan(dipilih)}
+          </span>
+        </div>
+        <AturBanyak
+          nama={barang.nama}
+          banyak={banyak}
+          kurangMati={banyak === 1}
+          onKurang={() => setBanyak((n) => Math.max(1, n - 1))}
+          onTambah={() => setBanyak((n) => n + 1)}
+        />
       </div>
     </Layar>
   );

@@ -2,7 +2,12 @@ import { angka } from "./format";
 import { satuanUtama } from "./keranjang";
 import type { Barang, BarisBelanja } from "./tipe";
 
-export function labelStok(barang: Barang): { teks: string; stok: "tanpa" | "cukup" | "sedikit" | "habis" } {
+export interface LabelStok {
+  teks: string;
+  stok: "tanpa" | "cukup" | "sedikit" | "habis";
+}
+
+export function labelStok(barang: Barang): LabelStok {
   if (barang.stok === null) return { teks: "", stok: "tanpa" };
   if (barang.stok <= 0) return { teks: "Habis", stok: "habis" };
   return {

@@ -6,7 +6,8 @@ import { Layar, useKembali } from "@/bagian/Layar";
 import { useBacakan } from "@/bagian/useBacakan";
 import { useToko } from "@/data/Toko";
 import { kalimatSudah, type Usulan } from "@/logika/asisten";
-import { labelSatuan, rupiah } from "@/logika/format";
+import { labelSatuan } from "@/logika/format";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
 import { TombolKecil } from "@/ui/components/TombolKecil";
 
@@ -45,7 +46,7 @@ function Sudah({ usulan, barangId }: StatusSudah) {
 
   return (
     <Layar
-      classIsi="items-center justify-center-safe gap-4 pb-0 pendek:gap-3"
+      classIsi="gap-5 pt-5 pendek:gap-3"
       suara={<KotakSuara suara={suara} />}
       bawah={
         <>
@@ -56,32 +57,34 @@ function Sudah({ usulan, barangId }: StatusSudah) {
         </>
       }
     >
-      <div className="flex h-28 w-28 flex-none items-center justify-center rounded-full bg-utama pendek:h-20 pendek:w-20">
-        <Ikon nama="centang" className="h-16 w-16 text-kartu pendek:h-12 pendek:w-12" />
+      <div className="flex w-full flex-none items-center gap-3">
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-utama text-di-utama">
+          <Ikon nama="centang" tebal={3} className="h-5 w-5" />
+        </span>
+        <h1 className="min-w-0 grow basis-0 text-judul text-teks">{JUDUL[usulan.jenis]}</h1>
       </div>
-      <h1 className="text-center text-judul font-judul text-teks">{JUDUL[usulan.jenis]}</h1>
-      {usulan.jenis === "hapus" ? (
-        <div className="flex w-full flex-none flex-col items-center gap-1 rounded-[20px] bg-kartu px-5 py-5 text-center">
-          <span className="text-harga font-harga text-teks">{barang?.nama}</span>
-          <span className="text-isi font-isi text-teks-kedua">Tidak ada lagi di daftar harga</span>
-        </div>
-      ) : (
-        <div className="flex w-full flex-none flex-col items-center gap-1 rounded-[20px] bg-utama-muda px-5 py-5 text-center">
-          <span className="text-isi-tebal font-isi-tebal text-teks">
-            {usulan.jenis === "tambah"
-              ? `${usulan.nama}, per ${usulan.satuan}`
-              : `${barang?.nama ?? usulan.sebutan}${satuan ? `, ${labelSatuan(satuan)}` : ""}`}
-          </span>
-          <span className="text-angka-besar font-angka-besar text-utama">
-            {rupiah(usulan.jenis === "tambah" ? usulan.harga : usulan.baru)}
-          </span>
-        </div>
-      )}
-      <div className="flex flex-none items-center gap-3">
+      <div className="flex w-full flex-none flex-col gap-1 border-y border-garis py-5 pendek:py-4">
+        {usulan.jenis === "hapus" ? (
+          <>
+            <span className="text-judul text-teks">{barang?.nama}</span>
+            <span className="text-isi text-teks-kedua">Tidak ada lagi di daftar harga</span>
+          </>
+        ) : (
+          <>
+            <span className="text-isi-tebal text-teks">
+              {usulan.jenis === "tambah"
+                ? `${usulan.nama}, per ${usulan.satuan}`
+                : `${barang?.nama ?? usulan.sebutan}${satuan ? `, ${labelSatuan(satuan)}` : ""}`}
+            </span>
+            <Rupiah n={usulan.jenis === "tambah" ? usulan.harga : usulan.baru} ukuran="raksasa" className="text-utama-teks" />
+          </>
+        )}
+      </div>
+      <div className="grid w-full flex-none grid-cols-2 gap-3 *:min-h-14 *:rounded-sedang *:px-2">
+        <TombolKecil label="Urungkan" ikon="urungkan" onClick={() => void urungkan()} />
         <TombolBacakan suara={suara} label="Dengar lagi" />
-        <TombolKecil label="Urungkan" jenis="urungkan" onClick={() => void urungkan()} />
       </div>
-      {gagal ? <p role="alert" className="text-center text-isi font-isi text-habis">{gagal}</p> : null}
+      {gagal ? <p role="alert" className="text-isi text-habis-teks">{gagal}</p> : null}
     </Layar>
   );
 }

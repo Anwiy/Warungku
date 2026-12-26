@@ -35,7 +35,7 @@ export function NamaWarung({ api, onKembali, onMasuk }: NamaWarungProps) {
       onKembali={onKembali}
       bawah={
         <>
-          {salah ? <p role="alert" className="text-isi font-isi text-habis">{salah}</p> : null}
+          {salah ? <p role="alert" className="text-isi text-habis-teks">{salah}</p> : null}
           <Tombol disabled={!rapi || sibuk} onClick={() => void simpan()}>Simpan</Tombol>
         </>
       }

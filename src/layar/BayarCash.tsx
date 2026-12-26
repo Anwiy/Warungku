@@ -6,12 +6,18 @@ import { LembarPembeli, TombolPembeli } from "@/bagian/PilihPembeli";
 import { useBacakan } from "@/bagian/useBacakan";
 import { useToko } from "@/data/Toko";
 import { bacaRupiah, rupiah } from "@/logika/format";
+import { adalahKertas } from "@/logika/pecahan";
 import { hitungKembalian, saranUang } from "@/logika/pembayaran";
 import { kalimatKembalian, kalimatTotal } from "@/logika/terbilang";
 import { Pilihan } from "@/ui/components/Pilihan";
+import { BarisRupiah, Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
+import { PilihanUang } from "@/ui/components/Uang";
 import { twClassNames } from "@/ui/utils";
-import { KerangkaBayar, usePembeliDibawa, useTotalBelanja } from "./Bayar";
+import { BagianBayar, KerangkaBayar, usePembeliDibawa, useTotalBelanja } from "./Bayar";
+
+/** Angkanya di kiri bawah seperti di uang kertas, jadi pojok kanan atas bebas untuk centang. */
+const KOTAK_JUMLAH = "items-end justify-start pb-1.5";
 
 export function BayarCash() {
   const { aksi } = useToko();
@@ -43,22 +49,23 @@ export function BayarCash() {
       suara={<KotakSuara suara={suara} />}
       bawah={
         <>
-          <div
-            role="status"
-            className={twClassNames(
-              "flex min-h-[58px] w-full items-center justify-between gap-2 rounded-besar bg-utama-muda px-3 py-2.5",
-              kembalian !== null && !cukup && "bg-habis-muda",
-            )}
-          >
-            <span className="text-isi-tebal font-isi-tebal text-teks">
-              {kembalian !== null && !cukup ? "Kurang" : "Kembalian"}
-            </span>
+          {/* Setinggi angkanya sejak awal, supaya tombol dan pilihan di atasnya tidak bergeser. */}
+          <div role="status" className="flex min-h-[calc(56px*var(--skala-angka))] w-full flex-none items-center gap-3">
             {kembalian === null ? (
-              <span className="text-isi font-isi text-teks-kedua">Pilih uang dulu</span>
+              <>
+                <span className="text-isi-tebal text-teks">Kembalian</span>
+                <span className="ml-auto text-isi text-teks-kedua">Pilih uang dulu</span>
+              </>
             ) : (
-              <span className={`text-angka-sedang font-angka-sedang ${cukup ? "text-utama" : "text-habis"}`}>
-                {rupiah(Math.abs(kembalian))}
-              </span>
+              <BarisRupiah
+                label={cukup ? "Kembalian" : "Kurang"}
+                n={Math.abs(kembalian)}
+                ukuran={Math.abs(kembalian) < 1_000_000 ? "total" : "harga"}
+                className={twClassNames(
+                  Math.abs(kembalian) < 1_000_000 && "text-[length:min(var(--text-angka-total),15vw)] leading-none",
+                  cukup ? "text-utama-teks" : "text-habis-teks",
+                )}
+              />
             )}
           </div>
           <Tombol disabled={!cukup} onClick={selesai}>Selesai</Tombol>
@@ -86,20 +93,33 @@ export function BayarCash() {
         ) : null
       }
     >
-      <h2 className="text-isi-tebal font-isi-tebal text-teks">Uang dari pembeli</h2>
-      <div className="grid w-full flex-none grid-cols-2 gap-2.5">
-        <Pilihan className="w-full" label="Uang pas" dipilih={uang === jumlah} onClick={() => setUang(jumlah)} />
-        {saran.map((n) => (
-          <Pilihan key={n} className="w-full" label={rupiah(n)} dipilih={uang === n} onClick={() => setUang(n)} />
-        ))}
-        <Pilihan
-          className={twClassNames("w-full", saran.length === 1 && "col-span-2")}
-          label={diketik ? rupiah(uang) : "Ketik sendiri"}
-          dipilih={diketik}
-          onClick={() => setMengetik(true)}
-        />
-      </div>
+      <BagianBayar judul="Uang dari pembeli">
+        <div className="grid w-full flex-none grid-cols-2 gap-3 pendek:gap-2">
+          <Pilihan dipilih={uang === jumlah} onClick={() => setUang(jumlah)}>Uang pas</Pilihan>
+          {saran.map((n) =>
+            adalahKertas(n) ? (
+              <PilihanUang key={n} nilai={n} dipilih={uang === n} onClick={() => setUang(n)} />
+            ) : (
+              <Pilihan key={n} className={KOTAK_JUMLAH} dipilih={uang === n} onClick={() => setUang(n)}>
+                <JumlahUang n={n} />
+              </Pilihan>
+            ),
+          )}
+          <Pilihan
+            className={twClassNames(saran.length === 1 && "col-span-2", diketik && KOTAK_JUMLAH)}
+            dipilih={diketik}
+            onClick={() => setMengetik(true)}
+          >
+            {diketik ? <JumlahUang n={uang} /> : "Ketik sendiri"}
+          </Pilihan>
+        </div>
+      </BagianBayar>
       <TombolPembeli pembeli={pembeli} onBuka={() => setMemilih(true)} />
     </KerangkaBayar>
   );
+}
+
+/** Jumlah yang bukan selembar uang, di dalam kotak pilihan. Sejuta ke atas dikecilkan supaya muat. */
+function JumlahUang({ n }: { n: number }) {
+  return <Rupiah n={n} ukuran={n < 1_000_000 ? "baris" : "kecil"} />;
 }

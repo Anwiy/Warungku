@@ -44,10 +44,10 @@ export function BarangBaru() {
     <Layar
       judul="Barang baru"
       onKembali={kembali}
-      classIsi="gap-3.5"
+      classIsi="gap-6 pendek:gap-5"
       bawah={
         <>
-          {pesan ? <p role="alert" className="text-isi font-isi text-habis">{pesan}</p> : null}
+          {pesan ? <p role="alert" className="text-isi text-habis-teks">{pesan}</p> : null}
           <Tombol disabled={!siap} onClick={() => void simpan()}>Simpan barang</Tombol>
         </>
       }
@@ -70,32 +70,42 @@ export function BarangBaru() {
         ) : null
       }
     >
-      <KolomIsian label="Nama barang" placeholder="Ketik nama barang" nilai={nama} onUbah={setNama} />
-      {kembar ? (
-        <p role="status" className="text-isi font-isi text-habis">{kembar.nama} sudah ada di daftar harga.</p>
-      ) : null}
-      <h2 className="text-isi-tebal font-isi-tebal text-teks">Dijual per apa?</h2>
-      <div className="grid w-full flex-none grid-cols-2 gap-x-2.5 gap-y-3.5">
-        {SATUAN.map((s) => (
-          <Pilihan key={s} label={hurufBesarAwal(s)} dipilih={satuan === s} onClick={() => setSatuan(s)} />
-        ))}
-        <Pilihan
-          className="min-w-0 overflow-hidden px-2"
-          label={satuanLain ? hurufBesarAwal(satuan) : "Lainnya"}
-          dipilih={satuanLain}
-          onClick={() => setKetikSatuan(true)}
-        />
+      <div className="flex w-full flex-none flex-col gap-2">
+        <KolomIsian label="Nama barang" placeholder="Ketik nama barang" nilai={nama} onUbah={setNama} />
+        {kembar ? (
+          <p role="status" className="text-isi text-habis-teks">{kembar.nama} sudah ada di daftar harga.</p>
+        ) : null}
       </div>
-      <KolomIsian
-        label={`Harga per ${satuan}`}
-        jenis="rupiah"
-        placeholder="Ketik harga"
-        nilai={harga}
-        onUbah={setHarga}
-      />
-      <p className="text-isi font-isi text-teks-kedua">
-        {nilai === 0 ? "Harganya harus lebih dari Rp0." : "Stok dan satuan lain bisa diisi nanti."}
-      </p>
+      <div className="flex w-full flex-none flex-col gap-2">
+        <h2 className="text-isi-tebal text-teks">Dijual per apa?</h2>
+        <div className="grid w-full grid-cols-2 gap-3">
+          {SATUAN.map((s) => (
+            <Pilihan key={s} className="pendek:min-h-16" dipilih={satuan === s} onClick={() => setSatuan(s)}>
+              {hurufBesarAwal(s)}
+            </Pilihan>
+          ))}
+          <Pilihan
+            // Nama yang panjang turun ke baris kedua, tidak menabrak centangnya.
+            className={satuanLain ? "px-7 pendek:min-h-16" : "pendek:min-h-16"}
+            dipilih={satuanLain}
+            onClick={() => setKetikSatuan(true)}
+          >
+            <span className="min-w-0 break-words">{satuanLain ? hurufBesarAwal(satuan) : "Lainnya"}</span>
+          </Pilihan>
+        </div>
+      </div>
+      <div className="flex w-full flex-none flex-col gap-2">
+        <KolomIsian
+          label={`Harga per ${satuan}`}
+          jenis="rupiah"
+          placeholder="Ketik harga"
+          nilai={harga}
+          onUbah={setHarga}
+        />
+        <p className="text-isi text-teks-kedua">
+          {nilai === 0 ? "Harganya harus lebih dari Rp0." : "Stok dan satuan lain bisa diisi nanti."}
+        </p>
+      </div>
     </Layar>
   );
 }

@@ -7,6 +7,9 @@ import { useBacakan } from "@/bagian/useBacakan";
 import { useToko } from "@/data/Toko";
 import { CONTOH, pahami, periksa, type Hasil } from "@/logika/asisten";
 import type { Barang } from "@/logika/tipe";
+import { BARIS, Daftar } from "@/ui/components/Baris";
+import { Tombol } from "@/ui/components/Tombol";
+import { twClassNames } from "@/ui/utils";
 import type { StatusIzin } from "./AsistenIzin";
 
 /** Dari kalimat pemilik menjadi satu usulan, atau penjelasan kenapa tidak bisa. */
@@ -44,68 +47,62 @@ export function Asisten() {
   };
 
   const adaKetikan = ketikan.trim() !== "";
-  const tombolBesar =
-    "flex h-20 w-full flex-none cursor-pointer items-center justify-center gap-3 rounded-besar bg-utama text-harga font-harga text-kartu transition-all duration-150 active:scale-95 active:bg-utama-tekan pendek:h-16";
 
   return (
     <Layar
       judul="Asisten"
       onKembali={kembali}
+      kanan={<TombolBacakan suara={suara} label="Dengar lagi" />}
       suara={<KotakSuara suara={suara} />}
       bawah={
         <form
-          className="flex w-full flex-col items-start gap-3 pendek:gap-2"
+          className="flex w-full flex-col gap-3 pendek:gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (adaKetikan) kirim(ketikan.trim());
           }}
         >
           {adaKetikan ? (
-            <button key="kirim" type="submit" className={tombolBesar}>
-              Kirim
-            </button>
+            <Tombol key="kirim" type="submit">Kirim</Tombol>
           ) : (
-            <button key="bicara" type="button" className={tombolBesar} onClick={() => void pindah("/asisten/dengar")}>
-              <Ikon nama="mikrofon" className="h-9 w-9 text-kartu" />
+            <Tombol key="bicara" onClick={() => void pindah("/asisten/dengar")}>
+              <Ikon nama="mikrofon" className="h-7 w-7" />
               Tekan lalu bicara
-            </button>
+            </Tombol>
           )}
-          <div className="flex h-16 w-full flex-none items-center rounded-besar border-2 border-solid border-teks-kedua bg-kartu px-4 focus-within:border-utama">
-            <input
-              className="grow basis-0 self-stretch text-isi-tebal font-isi-tebal text-teks outline-none placeholder:text-teks-kedua placeholder:opacity-100"
-              type="text"
-              autoComplete="off"
-              enterKeyHint="send"
-              aria-label="Atau ketik di sini"
-              placeholder="Atau ketik di sini"
-              value={ketikan}
-              onChange={(e) => setKetikan(e.target.value)}
-            />
-          </div>
+          <input
+            className="min-h-16 w-full flex-none rounded-sedang border-2 border-batas px-4 text-isi-tebal text-teks transition-colors duration-150 outline-none placeholder:text-isi placeholder:text-teks-kedua placeholder:opacity-100 focus:border-teks"
+            type="text"
+            autoComplete="off"
+            enterKeyHint="send"
+            aria-label="Atau ketik di sini"
+            placeholder="Atau ketik di sini"
+            value={ketikan}
+            onChange={(e) => setKetikan(e.target.value)}
+          />
         </form>
       }
     >
-      <div
-        ref={kartu}
-        className="flex w-full flex-none flex-col items-start gap-3 rounded-besar bg-kartu px-4 py-4 pendek:py-3"
-      >
-        <p role="status" className="text-isi-tebal font-isi-tebal text-teks">
+      <div ref={kartu} className="flex w-full flex-none flex-col gap-3 pendek:gap-2">
+        <p role="status" className="text-judul text-balance text-teks">
           {sapaan}
         </p>
-        <TombolBacakan suara={suara} label="Dengar lagi" />
+        <p className="text-isi text-teks-kedua">Tekan salah satu contoh, atau bicara:</p>
       </div>
-      <p className="text-isi font-isi text-teks-kedua">Tekan salah satu contoh, atau bicara:</p>
-      {CONTOH.map((contoh) => (
-        <button
-          key={contoh}
-          type="button"
-          className="flex w-full flex-none cursor-pointer items-center rounded-besar border border-solid border-garis bg-kartu px-4 py-4 text-left text-isi-tebal font-isi-tebal text-teks transition-all duration-150 active:scale-95 active:bg-utama-muda"
-          onClick={() => kirim(contoh)}
-        >
-          {contoh}
-        </button>
-      ))}
-      <p className="text-isi font-isi text-teks-kedua">Tidak ada yang berubah sebelum Anda menekan Ya.</p>
+      <Daftar className="-mt-1">
+        {CONTOH.map((contoh) => (
+          <button
+            key={contoh}
+            type="button"
+            className={twClassNames(BARIS, "min-h-19 py-3 text-isi-tebal text-teks pendek:min-h-16")}
+            onClick={() => kirim(contoh)}
+          >
+            <span className="min-w-0 grow basis-0">{contoh}</span>
+            <Ikon nama="kanan" className="-mr-1 text-teks-kedua" />
+          </button>
+        ))}
+      </Daftar>
+      <p className="text-isi text-teks-kedua">Tidak ada yang berubah sebelum Anda menekan Ya.</p>
     </Layar>
   );
 }

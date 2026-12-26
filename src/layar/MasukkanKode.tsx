@@ -5,6 +5,7 @@ import { Layar } from "@/bagian/Layar";
 import { GalatServer, PESAN_LURING, type Api, type Sesi } from "@/server/api";
 import { supabase } from "@/server/klien";
 import { Tombol } from "@/ui/components/Tombol";
+import { twClassNames } from "@/ui/utils";
 
 interface MasukkanKodeProps {
   api: Api;
@@ -52,22 +53,29 @@ export function MasukkanKode({ api, onKembali, onMasuk }: MasukkanKodeProps) {
     <Layar
       judul="Masukkan kode"
       onKembali={onKembali}
-      classIsi="gap-4"
+      classIsi="gap-6 pendek:gap-5"
       bawah={
         <>
-          {salah ? <p role="alert" className="text-isi font-isi text-habis">{salah}</p> : null}
+          {salah ? <p role="alert" className="text-isi text-habis-teks">{salah}</p> : null}
           <Tombol disabled={!siap} onClick={() => void tekan()}>Sambungkan</Tombol>
         </>
       }
     >
-      <KolomIsian
-        label="Kode dari HP pemilik"
-        placeholder="6 angka"
-        inputMode="numeric"
-        autoFocus
-        nilai={kode}
-        onUbah={(teks) => setKode(teks.replace(/\D/g, "").slice(0, 6))}
-      />
+      <div
+        className={twClassNames(
+          "w-full flex-none",
+          kode && "[&_input]:font-angka [&_input]:text-angka-baris [&_input]:tracking-[0.14em]",
+        )}
+      >
+        <KolomIsian
+          label="Kode dari HP pemilik"
+          placeholder="6 angka"
+          inputMode="numeric"
+          autoFocus
+          nilai={kode}
+          onUbah={(teks) => setKode(teks.replace(/\D/g, "").slice(0, 6))}
+        />
+      </div>
       <KolomIsian
         label="Nama Anda"
         placeholder="Ketik nama"

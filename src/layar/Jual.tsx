@@ -5,15 +5,16 @@ import { Layar } from "@/bagian/Layar";
 import { MenuBawah } from "@/bagian/MenuBawah";
 import { useToko } from "@/data/Toko";
 import { flags } from "@/flags";
-import { cocokCari, perSatuan, rupiah } from "@/logika/format";
+import { cocokCari, perSatuan } from "@/logika/format";
 import { satuanUtama, total } from "@/logika/keranjang";
 import { kaliDibeli } from "@/logika/laporan";
 import type { Barang } from "@/logika/tipe";
-import { BarisJual } from "@/ui/components/BarisJual";
+import { BarisJual, Daftar } from "@/ui/components/Baris";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { Tombol } from "@/ui/components/Tombol";
 import { TombolKecil } from "@/ui/components/TombolKecil";
 
-const BANYAK_TERSERING = 4;
+const BANYAK_TERSERING = 6;
 
 export function Jual() {
   const toko = useToko();
@@ -34,29 +35,35 @@ export function Jual() {
     else toko.aksi.tambahKeranjang(barang, satuan.jumlah, satuan.nama);
   };
 
+  const banyakDiKeranjang = (id: string) =>
+    toko.keranjang.reduce((n, b) => (b.barangId === id ? n + b.banyak : n), 0);
+
   return (
     <Layar
       judul="Jual"
       kanan={
         flags.asisten ? (
-          <TombolKecil className="-my-2" label="Asisten" jenis="asisten" onClick={() => void pindah("/asisten")} />
+          <TombolKecil label="Asisten" ikon="mikrofon" onClick={() => void pindah("/asisten")} />
         ) : null
       }
       kaki={
         <>
+          {/* Struk belanja yang menunggu, keluar dari menu di bawahnya. Seluruhnya satu tombol. */}
           <div aria-live="polite" className="w-full flex-none">
             {toko.keranjang.length ? (
-              <div className="flex w-full items-center px-5 pb-3">
+              <div className="px-tepi pt-2">
                 <button
                   type="button"
                   onClick={() => void pindah("/keranjang")}
-                  className="flex h-[68px] w-full cursor-pointer items-center gap-2 rounded-besar bg-utama px-5 text-left transition-all duration-150 ease-out active:scale-95 active:bg-utama-tekan"
+                  className="kertas kertas-keluar group flex w-full animate-naik flex-wrap items-center gap-x-3 gap-y-2 px-4 sempit:gap-x-2 pt-5 pb-3.5 text-left sempit:px-3 pendek:pt-4 pendek:pb-3"
                 >
-                  <span className="flex grow basis-0 flex-col items-start">
-                    <span className="text-isi font-isi text-kartu">{toko.keranjang.length} barang</span>
-                    <span className="text-harga font-harga text-kartu">{rupiah(total(toko.keranjang))}</span>
+                  <span className="flex grow-[999] flex-col">
+                    <span className="text-isi">{toko.keranjang.length} barang</span>
+                    <Rupiah n={total(toko.keranjang)} ukuran="harga" className="sempit:text-angka-baris" />
                   </span>
-                  <span className="flex-none text-isi-tebal font-isi-tebal text-kartu">Lihat &amp; bayar</span>
+                  <span className="tekan flex min-h-14 grow items-center justify-center rounded-kecil bg-utama px-5 text-isi-tebal text-di-utama sempit:text-isi sempit:font-semibold group-active:scale-[0.98] group-active:bg-utama-tekan sempit:px-3">
+                    Lihat &amp; bayar
+                  </span>
                 </button>
               </div>
             ) : null}
@@ -67,23 +74,27 @@ export function Jual() {
     >
       <KolomCari petunjuk="Cari nama barang" nilai={dicari} onUbah={setDicari} />
       {mencari || !ada.length ? null : (
-        <h2 className="text-isi-tebal font-isi-tebal text-teks">Paling sering dibeli</h2>
+        <h2 className="pt-1 text-isi-tebal text-teks">Paling sering dibeli</h2>
       )}
-      {daftar.map((b) => {
-        const satuan = satuanUtama(b);
-        return (
-          <BarisJual
-            key={b.id}
-            className="flex-none"
-            nama={b.nama}
-            harga={rupiah(satuan.harga)}
-            satuan={perSatuan(satuan)}
-            onClick={() => pilih(b)}
-          />
-        );
-      })}
+      {daftar.length ? (
+        <Daftar className={mencari || !ada.length ? undefined : "-mt-2"}>
+          {daftar.map((b) => {
+            const satuan = satuanUtama(b);
+            return (
+              <BarisJual
+                key={b.id}
+                nama={b.nama}
+                harga={satuan.harga}
+                satuan={perSatuan(satuan)}
+                diKeranjang={banyakDiKeranjang(b.id)}
+                onClick={() => pilih(b)}
+              />
+            );
+          })}
+        </Daftar>
+      ) : null}
       {daftar.length || (belumDiambil && !toko.server?.daring) ? null : (
-        <p role="status" className="text-isi font-isi text-teks-kedua">
+        <p role="status" className="text-isi text-teks-kedua">
           {belumDiambil ? "Mengambil daftar harga…"
           : mencari ? `Tidak ada barang bernama “${dicari.trim()}”.`
           : "Belum ada barang."}

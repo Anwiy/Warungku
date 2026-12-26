@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { MenuBawah } from "@/bagian/MenuBawah";
 import { Layar } from "@/bagian/Layar";
@@ -5,41 +6,52 @@ import { useToko } from "@/data/Toko";
 import { angka, bulanPendek, jam, juta, namaBulan, ringkasBelanja, rupiah } from "@/logika/format";
 import { empatBulan, palingLaku, penjualanHari, totalPenjualan } from "@/logika/laporan";
 import { NAMA_CARA } from "@/logika/pembayaran";
-import type { Penjualan } from "@/logika/tipe";
+import { Daftar } from "@/ui/components/Baris";
+import { Deret } from "@/ui/components/Pilihan";
+import { Rupiah } from "@/ui/components/Rupiah";
 import { twClassNames } from "@/ui/utils";
 
 const BAGIAN = [
-  { id: "ringkasan", label: "Ringkasan", ke: "/laporan" },
-  { id: "riwayat", label: "Riwayat", ke: "/laporan/riwayat" },
+  { nilai: "ringkasan", label: "Ringkasan" },
+  { nilai: "riwayat", label: "Riwayat" },
 ] as const;
+type Bagian = (typeof BAGIAN)[number]["nilai"];
+
+const ALAMAT: Record<Bagian, string> = { ringkasan: "/laporan", riwayat: "/laporan/riwayat" };
 
 /** Layar 11 dan 12. */
-export function Laporan({ bagian }: { bagian: (typeof BAGIAN)[number]["id"] }) {
+export function Laporan({ bagian }: { bagian: Bagian }) {
   const pindah = useNavigate();
   return (
     <Layar judul="Laporan" kaki={<MenuBawah aktif="laporan" />}>
-      <div className="flex h-[60px] w-full flex-none items-center gap-1 rounded-besar border border-solid border-garis bg-kartu px-1 py-1">
-        {BAGIAN.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            aria-pressed={b.id === bagian}
-            className={twClassNames(
-              "flex h-full grow basis-0 cursor-pointer items-center justify-center rounded-xl text-isi-tebal font-isi-tebal text-teks transition-all duration-150 active:scale-95 active:bg-utama-muda",
-              b.id === bagian && "bg-utama text-kartu active:bg-utama-tekan",
-            )}
-            onClick={() => b.id !== bagian && void pindah(b.ke, { replace: true })}
-          >
-            {b.label}
-          </button>
-        ))}
-      </div>
+      <Deret
+        label="Laporan"
+        pilihan={BAGIAN}
+        nilai={bagian}
+        onPilih={(b) => void pindah(ALAMAT[b], { replace: true })}
+      />
       {bagian === "ringkasan" ? <Ringkasan /> : <Riwayat />}
     </Layar>
   );
 }
 
-const TINGGI_BATANG = 81;
+/** Angka terpenting, di tempat yang sama di kedua bagian. */
+function Jumlah({ judul, n, children }: { judul: string; n: number; children?: ReactNode }) {
+  return (
+    <div className="mt-2 flex w-full flex-none flex-col items-start">
+      <h2 className="text-isi-tebal text-teks">{judul}</h2>
+      <Rupiah n={n} ukuran="besar" className="text-teks" />
+      {children}
+    </div>
+  );
+}
+
+/** Tumpukan uang: lembar 6px berjarak 2px, digeser sedikit bergantian. Dihitung dari bawah. */
+const TUMPUKAN = [
+  "repeating-linear-gradient(to top, currentColor 0 6px, transparent 6px 24px) 0 100% / calc(100% - 5px) 100% no-repeat",
+  "repeating-linear-gradient(to top, transparent 0 8px, currentColor 8px 14px, transparent 14px 24px) 100% 100% / calc(100% - 3px) 100% no-repeat",
+  "repeating-linear-gradient(to top, transparent 0 16px, currentColor 16px 22px, transparent 22px 24px) 2px 100% / calc(100% - 6px) 100% no-repeat",
+].join(", ");
 
 function Ringkasan() {
   const toko = useToko();
@@ -53,63 +65,63 @@ function Ringkasan() {
 
   return (
     <>
-      <div className="flex w-full flex-none flex-col items-start gap-2.5 rounded-besar bg-kartu px-4 py-3.5">
-        <div className="flex w-full flex-col items-start">
-          <h2 className="text-isi-tebal font-isi-tebal text-teks">Penjualan {namaBulan(ini.bulan)}</h2>
-          <span className="text-angka-sedang font-angka-sedang text-teks">{rupiah(ini.total)}</span>
-          <span className={twClassNames("text-isi font-isi text-teks-kedua", selisih > 0 && "text-utama")}>
-            {selisih === 0
-              ? `Sama dengan ${namaBulan(lalu.bulan)}`
-              : `${selisih > 0 ? "Naik" : "Turun"} ${rupiah(Math.abs(selisih))} dari ${namaBulan(lalu.bulan)}`}
-          </span>
-        </div>
-        <div className="flex w-full items-end gap-3.5 sempit:gap-2">
-          {bulan.map((b) => (
-            <div key={b.bulan} className="flex grow basis-0 flex-col items-center gap-1">
-              <span
-                className={twClassNames(
-                  "whitespace-nowrap text-label font-label text-teks-kedua",
-                  b === ini && "text-utama",
-                )}
-              >
-                {juta(b.total)}
-              </span>
+      <Jumlah judul={`Penjualan ${namaBulan(ini.bulan)}`} n={ini.total}>
+        <p className={twClassNames("mt-1 text-isi text-teks-kedua", selisih > 0 && "text-utama-teks")}>
+          {selisih === 0
+            ? `Sama dengan ${namaBulan(lalu.bulan)}`
+            : `${selisih > 0 ? "Naik" : "Turun"} ${rupiah(Math.abs(selisih))} dari ${namaBulan(lalu.bulan)}`}
+        </p>
+      </Jumlah>
+      <div className="mt-2 flex w-full flex-none items-end gap-3 [--tinggi:144px] pendek:[--tinggi:96px] sempit:gap-2">
+        {bulan.map((b) => (
+          <div key={b.bulan} className="flex min-w-0 grow basis-0 flex-col items-center gap-2 text-teks-kedua">
+            <span
+              className={twClassNames(
+                "font-angka text-angka-kecil font-semibold whitespace-nowrap text-teks tabular-nums",
+                b === ini && "text-utama-teks",
+              )}
+            >
+              {/* Di bawah Rp50.000, juta() membulatkannya jadi "0 jt". */}
+              {b.total > 0 && b.total < 50_000 ? <Rupiah n={b.total} ukuran="kecil" /> : juta(b.total)}
+            </span>
+            {b.total ? (
               <div
                 aria-hidden="true"
-                className={twClassNames("w-full flex-none rounded-kecil bg-garis", b === ini && "bg-utama")}
-                style={{ height: Math.max(4, Math.round((b.total / tertinggi) * TINGGI_BATANG)) }}
+                className={twClassNames("min-h-1 w-full flex-none text-tumpuk", b === ini && "text-utama")}
+                style={{ height: `calc(${b.total / tertinggi} * var(--tinggi))`, background: TUMPUKAN }}
               />
-              <span className="text-label font-label text-teks">{bulanPendek(b.bulan)}</span>
-            </div>
-          ))}
-        </div>
+            ) : (
+              <div aria-hidden="true" className="w-full flex-none border-t border-garis" />
+            )}
+            <span className={twClassNames("text-isi", b === ini && "font-semibold text-teks")}>
+              {bulanPendek(b.bulan)}
+            </span>
+          </div>
+        ))}
       </div>
-      <div className="flex w-full flex-none flex-col items-start gap-2 rounded-besar bg-kartu px-4 py-3.5">
-        <h2 className="text-harga font-harga text-teks">Paling laku bulan ini</h2>
+      <div className="mt-4 flex w-full flex-none flex-col items-start gap-1">
+        <h2 className="text-isi-tebal text-teks">Paling laku bulan ini</h2>
         {laku.length ? (
-          laku.map((l, i) => (
-            <div key={`${l.nama}|${l.satuan}`} className="flex w-full items-center gap-3">
-              <span className="min-w-0 grow basis-0 text-isi-tebal font-isi-tebal text-teks">
-                {i + 1}. {l.nama}
-              </span>
-              <span className="flex-none text-isi font-isi text-teks-kedua">
-                {angka(l.jumlah)} {l.satuan}
-              </span>
-            </div>
-          ))
+          <Daftar>
+            {laku.map((l, i) => (
+              <div key={`${l.nama}|${l.satuan}`} className="flex min-h-13 w-full items-center gap-3 py-2 text-isi">
+                <span className="min-w-5 flex-none font-angka text-angka-kecil font-semibold text-teks-kedua tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 grow basis-0 text-teks">{l.nama}</span>
+                <span className="flex-none text-teks-kedua">
+                  {angka(l.jumlah)} {l.satuan}
+                </span>
+              </div>
+            ))}
+          </Daftar>
         ) : (
-          <p className="text-isi font-isi text-teks-kedua">Belum ada penjualan bulan ini.</p>
+          <p className="text-isi text-teks-kedua">Belum ada penjualan bulan ini.</p>
         )}
       </div>
     </>
   );
 }
-
-const WARNA_CARA: Record<Penjualan["cara"], string> = {
-  cash: "bg-utama-muda text-utama",
-  qris: "bg-garis text-teks",
-  hutang: "bg-hutang-muda text-hutang",
-};
 
 function Riwayat() {
   const toko = useToko();
@@ -117,45 +129,49 @@ function Riwayat() {
 
   return (
     <>
-      <div className="flex w-full flex-none items-center gap-3">
-        <h2 className="grow basis-0 text-harga font-harga text-teks">Hari ini</h2>
-        <span className="text-harga font-harga text-teks">{rupiah(totalPenjualan(daftar))}</span>
-      </div>
-      {daftar.length ? null : (
-        <p className="text-isi font-isi text-teks-kedua">Belum ada penjualan hari ini.</p>
+      <Jumlah judul="Hari ini" n={totalPenjualan(daftar)} />
+      {daftar.length ? (
+        <Daftar className="border-t border-garis">
+          {daftar.map((p) => {
+            const orang = toko.pelanggan.find((x) => x.id === p.pelangganId)?.nama;
+            return (
+              <div key={p.id} className="flex min-h-22 w-full items-center gap-3 py-3">
+                <div className="flex min-w-0 grow basis-0 flex-col items-start gap-0.5">
+                  <span className={twClassNames("text-isi-tebal text-pretty text-teks", p.dibatalkan && "text-teks-kedua")}>
+                    {ringkasBelanja(p.baris)}
+                  </span>
+                  <span className="text-isi text-teks-kedua">
+                    {jam(p.waktu)}
+                    {orang ? `, ${orang}` : ""}
+                  </span>
+                </div>
+                <div className="flex flex-none flex-col items-end">
+                  <Rupiah
+                    n={p.total}
+                    // Bukan line-through: "Rp" yang lebih kecil jadi seperti digarisbawahi.
+                    className={twClassNames(
+                      "text-teks",
+                      p.dibatalkan &&
+                        "relative text-teks-kedua after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:bg-current",
+                    )}
+                  />
+                  <span
+                    className={twClassNames(
+                      "text-label text-teks-kedua",
+                      p.cara === "hutang" && "text-hutang-teks",
+                      p.dibatalkan && "text-habis-teks",
+                    )}
+                  >
+                    {p.dibatalkan ? "Dibatalkan" : NAMA_CARA[p.cara]}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </Daftar>
+      ) : (
+        <p className="w-full flex-none border-t border-garis pt-5 text-isi text-teks-kedua">Belum ada penjualan hari ini.</p>
       )}
-      {daftar.map((p) => {
-        const orang = toko.pelanggan.find((x) => x.id === p.pelangganId)?.nama;
-        return (
-          <div key={p.id} className="flex w-full flex-none items-center gap-3 rounded-besar bg-kartu px-4 py-3">
-            <div className="flex min-w-0 grow basis-0 flex-col items-start">
-              <span className="text-isi font-isi text-teks-kedua">
-                {jam(p.waktu)}
-                {orang ? `, ${orang}` : ""}
-              </span>
-              <span className="text-isi-tebal font-isi-tebal text-teks">{ringkasBelanja(p.baris)}</span>
-            </div>
-            <div className="flex flex-none flex-col items-end gap-1">
-              <span
-                className={twClassNames(
-                  "text-harga font-harga text-teks",
-                  p.dibatalkan && "text-teks-kedua line-through",
-                )}
-              >
-                {rupiah(p.total)}
-              </span>
-              <span
-                className={twClassNames(
-                  "rounded-kecil px-2.5 py-[3px] text-label font-label",
-                  p.dibatalkan ? "bg-habis-muda text-habis" : WARNA_CARA[p.cara],
-                )}
-              >
-                {p.dibatalkan ? "Dibatalkan" : NAMA_CARA[p.cara]}
-              </span>
-            </div>
-          </div>
-        );
-      })}
     </>
   );
 }

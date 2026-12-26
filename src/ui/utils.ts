@@ -2,16 +2,19 @@ import clsx, { type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /**
- * Joins class names; a later class wins over an earlier conflicting one.
- * The custom text sizes and corners must be listed here. Without this,
- * tailwind-merge mistakes `text-label` for a color and drops it next to `text-utama`.
+ * Menggabungkan nama class; yang belakangan menang. Ukuran tulisan dan sudut buatan sendiri
+ * harus didaftarkan di sini, kalau tidak `text-label` dikira warna lalu terbuang di samping `text-utama-teks`.
  */
 const merge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["angka-besar", "angka-sedang", "judul", "harga", "isi-tebal", "isi", "label"],
-      font: ["angka-besar", "angka-sedang", "judul", "harga", "isi-tebal", "isi", "label"],
-      radius: ["kecil", "sedang", "besar"],
+      text: [
+        "judul", "isi-tebal", "isi", "label",
+        "angka-raksasa", "angka-besar", "angka-total", "angka-harga", "angka-baris", "angka-kecil",
+      ],
+      font: ["angka"],
+      radius: ["uang", "kecil", "sedang", "besar"],
+      spacing: ["tepi"],
     },
   },
 });

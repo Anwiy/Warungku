@@ -61,7 +61,7 @@ Each push to `main` now updates the app. After changing an environment variable,
 ## 7. Check it with two phones
 
 - [ ] Phone A: log in with Google, name the warung, add two products.
-- [ ] Phone A: **Harga**, scroll to the end, **HP yang terhubung**, **Tambah HP**.
+- [ ] Phone A: **Setelan**, **HP yang terhubung**, **Tambah HP**.
 - [ ] Phone B: **Saya punya kode**, enter the code. The products appear.
 - [ ] Change a price on A. It appears on B within seconds.
 - [ ] Turn on flight mode on B, make a sale on credit, then turn it off. The hutang appears on A once.
