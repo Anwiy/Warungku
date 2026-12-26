@@ -14,56 +14,47 @@ One installable web app (PWA) for Android and iPhone. All phones in one warung s
 
 ## Design reference
 
-The design is approved. Build it as it is; don't restyle it.
+The app was redesigned in December 2026. **The code in `src/` is now the design.** Match its look when adding or changing a screen; don't restyle it.
 
 | Path | What it is |
 |---|---|
-| `design/screenshots/*.png` | How each screen must look, at 390×844 |
-| `design/screens/*.tsx` | Exact layout code for each screen, same file names |
-| `design/ui/` | The 10 shared components and `utils.ts` |
-| `design/theme.css` | Colors, text sizes and corners (Tailwind v4) |
+| `src/theme.css` | Colors for the dark and light themes, text sizes, corners |
+| `src/index.css` | Paper and banknote looks, press effect, reduced motion |
+| `src/ui/components/` | Shared components: buttons, rows, choices, money |
+| `src/bagian/` | Screen frame, tab bar, bottom sheets, icons, read aloud |
+| `design/` | The first design. Its looks are out of date; use it only for screen numbers and flow |
 
-- Copy `design/ui` to `src/ui` and use `design/theme.css` in the main CSS. Imports use the alias `@/ui/*`.
-- Needed packages: `clsx`, `tailwind-merge`, `@fontsource/figtree` (weights 400, 600, 700).
-- `design/` is read-only reference. Never import from it, and exclude it from the build and from Tailwind's scan (`@source not`).
-- The files in `design/screens` contain fixed sample text. Reuse the layout, and replace the content with real data and state.
-- Where this file and a screenshot disagree on **looks**, the screenshot wins. On **behavior**, this file wins.
-
-Clickable prototype (needs my Subframe sign-in): https://app.subframe.com/fe3f87262c40/design/ffb8744b-0761-48e3-b95b-cbed8b66ca7f/preview
-
-Optional live access to the design: `claude mcp add --transport http subframe https://mcp.subframe.com/mcp`, then `/mcp` to sign in. Project ID `fe3f87262c40`. The local files are enough without it.
+- Never import from `design/`, and keep it out of the build and Tailwind's scan (`@source not`).
+- Fonts: Figtree for text, Barlow Condensed for money and other big numbers (weights 500, 600).
+- New text sizes, fonts, corners or spacing in `theme.css` must also be registered in `src/ui/utils.ts`.
 
 ### Design rules
 
-- Colors only from the tokens. Green `utama` = main action, orange `hutang` = anything about debt, red `habis` = delete, cancel or out of stock.
+- The idea is money and receipts on a dark counter: paper for the cart and a finished sale, real rupiah note colors for money. Everything else stays quiet. No glass, gradients or glow.
+- Dark is the default. Every screen must also work in light, and with **Besar** text.
+- Colors only from the tokens. Green `utama` = main action, orange `hutang` = anything about debt, red `habis` = delete, cancel or out of stock. Cream (black in light) = selected.
+- Text contrast is at least 7:1 (`src/theme.test.ts` checks the tokens).
 - Text is never smaller than 16px. Tap targets are at least 48px. Every icon has a word beside it, except back, − and +.
 - One main button per screen, fixed at the bottom. The content above it scrolls.
-- Pressing a button shrinks and darkens it slightly (already in the components). Respect `prefers-reduced-motion`.
-- The components are clickable `div`s. Make them real controls for keyboards and screen readers (role, focus, Enter/Space, a label on icon-only buttons) in each component's `index.tsx`, without changing the look.
-- **Don't build the "14.32" at the top.** It only imitates the phone's clock. Use the safe-area insets instead.
-
-### Small phones: known problems to fix
-
-The design was drawn at 390×844. Every screen must also work at **360×640**. I found these problems there:
-
-- `03-keranjang` (also `17`, `28`): the + button sticks out of the item card, and **Bacakan** is cut off on the right.
-- `22`, `23`, `24` (assistant approval): the proposed change is partly hidden behind the bottom buttons. In `23` the new price can't be seen. **The owner must see the full change before Ya can be pressed.** Make the card fit, for example by shrinking the chat part.
-- `21` and `30` are taller than the screen.
+- Respect `prefers-reduced-motion`. Don't draw a clock at the top; use the safe-area insets.
+- Controls are real buttons and links, usable with a keyboard and screen reader.
+- Every screen must work at 390×844 and **360×640**. In 22–24, **the owner must see the full change before Ya can be pressed.**
+- A second quick tap that lands on the next screen's button is ignored (`src/bagian/ketukGanda.ts`). Keep this.
 
 ## Screens
 
-Four tabs: **Jual, Harga, Hutang, Laporan**. Numbers match the files in `design/`.
+Five tabs: **Jual, Harga, Hutang, Laporan, Setelan** (four while the `laporan` flag is off). Numbers match the files in `design/`.
 
 | # | Screen | What it does |
 |---|---|---|
-| 00, 01 | Jual | Search and best sellers. Tapping a product adds it. The green bar with item count and total appears once the cart has something, and opens 03 |
+| 00, 01 | Jual | Search and best sellers. Tapping a product adds it. The paper strip with item count and total appears once the cart has something, and opens 03 |
 | 02 | Pilih jumlah | For products with several units. Pick a unit, set the quantity, **Masukkan keranjang** → 01 |
 | 03 | Keranjang | −/+ and Hapus per item, **Tambah barang lagi** → 01, **Bayar** → 04 |
 | 04 | Bayar, Cash | Default. Pick or type the customer's money, and the change appears. **Selesai** → 06 |
 | 13 | Bayar, QRIS | Two instructions, then **Uang sudah masuk** → 06 |
 | 05 | Bayar, Hutang | Pick a customer, **Catat hutang [nama]** → 06 |
 | 14 | Nama baru | New customer. The WhatsApp number is optional |
-| 06 | Selesai | Shows the change. **Layani pembeli berikutnya** → 00 with an empty cart |
+| 06 | Selesai | Shows the change, also as notes and coins. **Layani pembeli berikutnya** → 00 with an empty cart |
 | 07 | Harga | Search and full price list. A row → 08, **Tambah barang baru** → 16 |
 | 08 | Ubah harga | A price for each unit, and optional stock. **Simpan** → 07 |
 | 16 | Barang baru | Name, unit, price. **Simpan barang** → 07 |
@@ -75,13 +66,14 @@ Four tabs: **Jual, Harga, Hutang, Laporan**. Numbers match the files in `design/
 | 20, 21 | Asisten | Examples, speak or type. Listening state |
 | 22, 23, 24 | Izin | Approve adding, changing a price, deleting |
 | 25, 26, 27 | Sudah ... | Result, with **Urungkan** (undo) |
+| – | Setelan | Text size, theme, voice speed, connected phones, sign out |
 | 28–31 | Suara | The "being read aloud" state of 03, 04, 06 and 23 |
 
 ## Behavior
 
 **Cart**
 - A product with one unit is added straight away, and tapping again adds one more. A product with several units opens 02.
-- "2 barang" on the green bar counts different lines, not pieces.
+- "2 barang" on the paper strip counts different lines, not pieces.
 - Pressing − at quantity 1 opens the remove sheet (17).
 - The cart stays on the phone and survives closing the app.
 - If a price changes while the product is in a cart, tell the user. Never change the total silently.
@@ -162,6 +154,6 @@ The prototype has no screen for these. Before building one, propose it using the
 ## Before you say a milestone is done
 
 - Run the type check, tests and build.
-- Compare each screen with its screenshot at 390×844, then check 360×640 for anything cut off or hidden.
+- Check each changed screen at 390×844 and 360×640, in dark and light, and with **Besar** text, for anything cut off or hidden.
 - Test the calculations with this example: 3 × Rp3.500 + ½ kg telur Rp14.000 = Rp24.500. Paid Rp50.000, change Rp25.500.
 - Tell me plainly what you didn't test.
