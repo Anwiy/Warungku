@@ -1,4 +1,4 @@
-# Aplikasi Warung
+# Warungku App
 
 A price list, cashier and debt book for an Indonesian *warung sembako* (small grocery stall).
 
