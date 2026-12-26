@@ -27,7 +27,6 @@ All names and prices in these pictures are sample data.
 
 The screenshots show sample mode with every feature on. These are switched off in the normal app for now:
 
-- **Laporan:** sales totals and best sellers
 - **Asisten:** change prices by saying or typing a sentence, always with approval first
 - **Stock:** how much of each item is left
 

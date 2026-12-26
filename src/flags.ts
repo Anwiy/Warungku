@@ -4,6 +4,6 @@ const semua = import.meta.env.MODE === "contoh";
 /** Saklar fitur. Matikan untuk menyembunyikan fitur yang belum siap. */
 export const flags = {
   asisten: semua,
-  laporan: semua,
+  laporan: true,
   stok: semua,
 };

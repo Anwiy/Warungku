@@ -1,14 +1,16 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { MenuBawah } from "@/bagian/MenuBawah";
 import { Layar } from "@/bagian/Layar";
-import { useToko } from "@/data/Toko";
+import { useToko, type StatusServer } from "@/data/Toko";
 import { angka, bulanPendek, jam, juta, namaBulan, ringkasBelanja, rupiah } from "@/logika/format";
-import { empatBulan, palingLaku, penjualanHari, totalPenjualan } from "@/logika/laporan";
+import { empatBulan, palingLaku, penjualanHari, totalPenjualan, type LaporanBulanan } from "@/logika/laporan";
 import { NAMA_CARA } from "@/logika/pembayaran";
+import { GalatServer, PESAN_LURING } from "@/server/api";
 import { Daftar } from "@/ui/components/Baris";
 import { Deret } from "@/ui/components/Pilihan";
 import { Rupiah } from "@/ui/components/Rupiah";
+import { Tombol } from "@/ui/components/Tombol";
 import { twClassNames } from "@/ui/utils";
 
 const BAGIAN = [
@@ -55,13 +57,56 @@ const TUMPUKAN = [
 
 function Ringkasan() {
   const toko = useToko();
+  if (toko.server) return <RingkasanServer server={toko.server} />;
   const sekarang = new Date().toISOString();
-  const bulan = empatBulan(toko, sekarang);
+  return <IsiRingkasan bulan={empatBulan(toko, sekarang)} laku={palingLaku(toko, sekarang)} />;
+}
+
+/** HP hanya menyimpan penjualan dua hari terakhir, jadi angka bulanan dihitung server. */
+function RingkasanServer({ server: { api, diperbarui } }: { server: StatusServer }) {
+  const [laporan, setLaporan] = useState<LaporanBulanan | null>(null);
+  const [salah, setSalah] = useState<string | null>(null);
+  const [coba, setCoba] = useState(0);
+
+  // `diperbarui` berganti setiap kali HP selesai sinkron, jadi penjualan baru ikut terhitung.
+  useEffect(() => {
+    let batal = false;
+    api.laporanBulanan().then(
+      (baru) => {
+        if (batal) return;
+        setLaporan(baru);
+        setSalah(null);
+      },
+      (galat: unknown) => {
+        if (!batal) setSalah(galat instanceof GalatServer ? galat.message : PESAN_LURING);
+      },
+    );
+    return () => void (batal = true);
+  }, [api, diperbarui, coba]);
+
+  if (laporan) return <IsiRingkasan {...laporan} />;
+  if (!salah) return <p role="status" className="text-isi text-teks-kedua">Menghitung laporan…</p>;
+  return (
+    <>
+      <p role="alert" className="text-isi text-habis-teks">{salah}</p>
+      <Tombol
+        tipe="kedua"
+        onClick={() => {
+          setSalah(null);
+          setCoba((n) => n + 1);
+        }}
+      >
+        Coba lagi
+      </Tombol>
+    </>
+  );
+}
+
+function IsiRingkasan({ bulan, laku }: LaporanBulanan) {
   const ini = bulan[3]!;
   const lalu = bulan[2]!;
   const selisih = ini.total - lalu.total;
   const tertinggi = Math.max(1, ...bulan.map((b) => b.total));
-  const laku = palingLaku(toko, sekarang);
 
   return (
     <>

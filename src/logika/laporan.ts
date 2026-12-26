@@ -34,6 +34,12 @@ export interface Laku {
   jumlah: number;
 }
 
+/** Isi Ringkasan. Di HP dihitung dari data contoh; aslinya dari laporan_bulanan di supabase/migrations. */
+export interface LaporanBulanan {
+  bulan: TotalBulan[];
+  laku: Laku[];
+}
+
 export function palingLaku(data: Data, sekarang: string, banyak = 3): Laku[] {
   const bulan = kunciBulan(sekarang);
   const hasil = new Map<string, Laku>();

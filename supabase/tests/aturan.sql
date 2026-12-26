@@ -236,6 +236,25 @@ begin
   perform uji.admin();
 end $$;
 
+-- -------------------------------------------------------------- laporan_bulanan
+do $$
+declare v jsonb; v_ini timestamptz := date_trunc('month', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta';
+begin
+  -- 1 = tepat awal bulan ini, 4 = sedetik sebelumnya (bulan lalu), 2 = dibatalkan, 3 = sekarang.
+  update public.penjualan set waktu = v_ini where id = 'f1000000-0000-4000-8000-000000000001';
+  update public.penjualan set waktu = v_ini - interval '1 second' where id = 'f1000000-0000-4000-8000-000000000004';
+  perform uji.jadi('a1000000-0000-4000-8000-000000000001');
+  v := public.laporan_bulanan();
+  perform uji.sama('empat bulan, yang terlama dulu', (select string_agg(b ->> 'total', ',' order by n)
+    from jsonb_array_elements(v -> 'bulan') with ordinality as x(b, n)), '0,0,24500,49000');
+  perform uji.sama('bulan ini menurut Jakarta', v -> 'bulan' -> 3 ->> 'bulan', to_char(now() at time zone 'Asia/Jakarta', 'YYYY-MM'));
+  perform uji.sama('paling laku bulan ini', v -> 'laku',
+    '[{"nama":"Mi instan goreng","satuan":"bungkus","jumlah":6},{"nama":"Telur ayam","satuan":"kg","jumlah":1}]'::jsonb);
+  perform uji.jadi('a1000000-0000-4000-8000-000000000002', true);
+  perform uji.sama('pembantu melihat laporan yang sama', public.laporan_bulanan(), v);
+  perform uji.admin();
+end $$;
+
 -- ------------------------------------------------- Warung lain dan orang asing
 do $$
 declare t text; siapa uuid;
@@ -253,6 +272,7 @@ begin
   foreach siapa in array array['c1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000002']::uuid[] loop
     perform uji.jadi(siapa, siapa = 'c1000000-0000-4000-8000-000000000002');
     perform uji.tolak('asing: ambil_data', 'select public.ambil_data()', 'WR001');
+    perform uji.tolak('asing: laporan', 'select public.laporan_bulanan()', 'WR001');
     perform uji.tolak('asing: jual', $q$select public.catat_penjualan(uji.jual(gen_random_uuid()::text))$q$, 'WR001');
     perform uji.tolak('asing: daftar HP', 'select public.daftar_hp()', 'WR001');
     perform uji.tolak('asing: buat kode', 'select public.buat_undangan()', 'WR001');
@@ -262,6 +282,8 @@ begin
   perform uji.jadi('b1000000-0000-4000-8000-0000000000b1');
   perform uji.sama('ambil_data B kosong', jsonb_array_length(public.ambil_data() -> 'barang'), 0);
   perform uji.sama('kaliDibeli B kosong', public.ambil_data() -> 'kaliDibeli', '{}'::jsonb);
+  perform uji.sama('laporan B kosong', (select sum((b ->> 'total')::bigint) from jsonb_array_elements(public.laporan_bulanan() -> 'bulan') b), 0::numeric);
+  perform uji.sama('paling laku B kosong', public.laporan_bulanan() -> 'laku', '[]'::jsonb);
   perform uji.sama('B hanya melihat HP sendiri', jsonb_array_length(public.daftar_hp()), 1);
   perform uji.tolak('B mengubah harga A', $q$select public.simpan_barang('b1000000-0000-4000-8000-000000000001', 'Mi',
     '[{"id":"d1000000-0000-4000-8000-000000000001","jumlah":1,"nama":"bungkus","harga":1}]', false)$q$, 'WR002');
@@ -308,7 +330,8 @@ begin
   foreach t in array array['siapa_saya()', $q$buat_warung('x')$q$, 'buat_undangan()', $q$pakai_undangan('1', 'x')$q$,
     'cabut_anggota(gen_random_uuid())', 'daftar_hp()', $q$simpan_barang(gen_random_uuid(), 'x', '[]', true)$q$,
     'hapus_barang(gen_random_uuid())', 'pulihkan_barang(gen_random_uuid())', $q$catat_penjualan('{}')$q$,
-    'batalkan_penjualan(gen_random_uuid(), now())', $q$catat_bayar_hutang('{}')$q$, 'ambil_data()'] loop
+    'batalkan_penjualan(gen_random_uuid(), now())', $q$catat_bayar_hutang('{}')$q$, 'ambil_data()',
+    'laporan_bulanan()'] loop
     perform uji.tolak('tanpa masuk: ' || t, 'select public.' || t, '42501');
   end loop;
   perform uji.admin();
